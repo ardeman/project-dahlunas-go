@@ -12,7 +12,7 @@ import (
 	"github.com/ardeman/project-dahlunas-go/internal/shop"
 )
 
-func TestProductionCatalogListsSoonProjectsWithoutSelling(t *testing.T) {
+func TestProductionCatalogListsProjects(t *testing.T) {
 	file, err := os.Open("../../config/catalog-production.json")
 	if err != nil {
 		t.Fatal(err)
@@ -38,13 +38,13 @@ func TestProductionCatalogListsSoonProjectsWithoutSelling(t *testing.T) {
 		}
 		return w.Body.String()
 	}
-	if home := get("/"); strings.Count(home, `class="card"`) != 3 || strings.Count(home, "Coming soon") != 1 || strings.Count(home, "From Rp 19.000") != 1 || strings.Count(home, "From Rp 5.000") != 1 {
+	if home := get("/"); strings.Count(home, `class="card"`) != 3 || strings.Count(home, "Coming soon") != 0 || strings.Count(home, "From Rp 19.000") != 1 || strings.Count(home, "From Rp 5.000") != 2 {
 		t.Fatal(home)
 	}
-	if about := get("/about"); strings.Count(about, "Coming soon") != 1 || !strings.Contains(about, "repaid access") {
+	if about := get("/about"); strings.Count(about, "Coming soon") != 0 || !strings.Contains(about, "repaid access") {
 		t.Fatal(about)
 	}
-	if terms := get("/terms"); strings.Contains(terms, "Bedug") || !strings.Contains(terms, "Catat Saja") {
+	if terms := get("/terms"); !strings.Contains(terms, "Bedug") || !strings.Contains(terms, "Catat Saja") {
 		t.Fatal(terms)
 	}
 	plus := map[int]int64{}
@@ -66,17 +66,23 @@ func TestProductionCatalogListsSoonProjectsWithoutSelling(t *testing.T) {
 	if _, err := s.Create(context.Background(), "catat-saja-1m", "buyer@example.com", ""); !errors.Is(err, shop.ErrInput) {
 		t.Fatal(err)
 	}
-	for _, slug := range []string{"bedug"} {
-		if page := get("/projects/" + slug); !strings.Contains(page, "Not on sale yet") || strings.Contains(page, "<form") || strings.Contains(page, "Rp ") {
-			t.Fatal(page)
+	if page := get("/projects/bedug"); !strings.Contains(page, "Continue to payment") || !strings.Contains(page, "Rp 5.000") || !strings.Contains(page, "Rp 49.000") {
+		t.Fatal(page)
+	}
+	bedug := 0
+	for _, p := range products {
+		if p.ProjectSlug == "bedug" {
+			if p.Soon || p.KeyID != 2 || !p.Activation {
+				t.Fatal(p)
+			}
+			bedug++
+		}
+		if p.Soon {
+			t.Fatal("no soon products expected", p.Slug)
 		}
 	}
-	for _, p := range products {
-		if p.Soon {
-			if _, err := s.Create(context.Background(), p.Slug, "buyer@example.com", ""); !errors.Is(err, shop.ErrInput) {
-				t.Fatal(p.Slug, err)
-			}
-		}
+	if bedug != 3 {
+		t.Fatal(bedug)
 	}
 	if !strings.Contains(get("/projects/coba-lagi"), "Continue to payment") {
 		t.Fatal("Coba Lagi must stay on sale")

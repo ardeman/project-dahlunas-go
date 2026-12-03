@@ -47,6 +47,7 @@ Record architectural choices here as one line each: date, decision, reason.
 - 2026-10-26: Bedug joins as project 2, selling infaq codes only to its Windows and Linux builds, where store billing doesn't exist; its phone and Mac App Store builds keep in-app purchase, as store rules require. More projects come through per-environment catalogs in `config/`, copied into the image, since sandbox and production sign with different key IDs; production keeps the embedded Coba Lagi catalog until an app can accept a new project's codes. Catat Saja Plus will be a real subscription written to the buyer's account, not a code (planned, README → Roadmap).
 
 - 2026-11-16: Bedug's direct builds accept sandbox codes (Settings → Infaq); production still waits on a Bedug signing key and catalog entry. Catat Saja already ships Plus finance features behind a hand-set plan; Dahlunas subscription checkout and account delivery start after its paid-test step (README → Roadmap).
+- 2026-12-03: Bedug production sells infaq codes (catalog key id 2, `DAHLUNAS_KEY_2_2`); the soon stub is removed and release Bedug builds ship public key `820275c082708b4be3887c0a51e468712c4f3fdc040d5124b5580a4d7d340b87`.
 
 - 2026-10-26: The home page lists projects as cards (icon, name, tagline, lowest price) linking to `/projects/<slug>`, where the checkout form offers price tiers as amount boxes; with one project the home page is that project's page. Project websites link to the project's page, which stays put as projects join.
 
