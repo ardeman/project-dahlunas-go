@@ -61,7 +61,7 @@ Record architectural choices here as one line each: date, decision, reason.
 
 - 2026-10-26: Pages look like an Indonesian shopping receipt (struk belanja): white paper, true black, one stamp red, self-hosted Archivo (OFL, no third-party font requests that would expose buyer IPs), dashed rules between line items (home projects, amount choices, order details, terms prices), and a single "LUNAS" stamp as the memorable element; avoids generic generated-site tells (gradient washes, shadowed rounded cards, uppercase eyebrows). Not a thermal strip on a desk.
 
-- 2026-12-13: Shop UI polish keeps the struk belanja direction: denser type, paper column on a cool desk grey, home and checkout amounts as line items instead of bordered cards or price boxes; separators are serrated cut edges of torn paper (zigzag teeth into the desk), not printed dashes; screenshots stay on project pages only.
+- 2026-12-13: Shop UI polish keeps the struk belanja direction: denser type, paper column on a cool desk grey, home and checkout amounts as line items instead of bordered cards or price boxes; header and footer use serrated cut edges, all other separators use dashed rules; screenshots stay on project pages only.
 
 - 2026-10-26: Email delivery is retried by a Cloud Scheduler call to a bearer-token endpoint that queries a top-level `deliveryPending` Firestore field, with fixed log lines for log-based alerts; Cloud Run has no background worker, and gateway notifications alone may stop before a stuck email is sent.
 

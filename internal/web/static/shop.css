@@ -20,9 +20,6 @@
   --cut-teeth-t: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='12' viewBox='0 0 20 12'%3E%3Cpath fill='%23fff' d='M0 12h20v-3L15 0 10 9 5 0 0 9z'/%3E%3C/svg%3E");
   --cut-b: var(--cut-teeth-b), linear-gradient(var(--desk), var(--desk));
   --cut-t: var(--cut-teeth-t), linear-gradient(var(--desk), var(--desk));
-  --cut-red-desk: color-mix(in srgb, var(--red) 35%, var(--desk));
-  --cut-red-b: var(--cut-teeth-b), linear-gradient(var(--cut-red-desk), var(--cut-red-desk));
-  --cut-red-t: var(--cut-teeth-t), linear-gradient(var(--cut-red-desk), var(--cut-red-desk));
   font: 16px/1.5 Archivo, system-ui, sans-serif;
   color: var(--ink);
   background: var(--desk);
@@ -331,15 +328,12 @@ section {
   color: var(--grey);
 }
 
-/* Amounts: cut-paper rows */
+/* Amounts: dashed receipt rows */
 .amounts {
   display: grid;
   gap: 0;
   margin: 0 0 12px;
-  background-image: var(--cut-t);
-  background-size: var(--cut-size), 100% var(--cut-h);
-  background-position: left top, left top;
-  background-repeat: repeat-x, no-repeat;
+  border-top: 1px dashed var(--ink);
 }
 
 .amount {
@@ -348,11 +342,8 @@ section {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 0 calc(10px + var(--cut-h));
-  background-image: var(--cut-b);
-  background-size: var(--cut-size), 100% var(--cut-h);
-  background-position: left bottom, left bottom;
-  background-repeat: repeat-x, no-repeat;
+  padding: 14px 0;
+  border-bottom: 1px dashed var(--ink);
   border-radius: 0;
   font-size: 1.05rem;
   font-weight: 700;
@@ -424,21 +415,15 @@ section {
 }
 
 .choices {
-  background-image: var(--cut-t);
-  background-size: var(--cut-size), 100% var(--cut-h);
-  background-position: left top, left top;
-  background-repeat: repeat-x, no-repeat;
+  border-top: 1px dashed var(--ink);
 }
 
 .choice {
   display: flex;
   gap: 12px;
   align-items: flex-start;
-  padding: 14px 0 calc(10px + var(--cut-h));
-  background-image: var(--cut-b);
-  background-size: var(--cut-size), 100% var(--cut-h);
-  background-position: left bottom, left bottom;
-  background-repeat: repeat-x, no-repeat;
+  padding: 14px 0;
+  border-bottom: 1px dashed var(--ink);
   cursor: pointer;
   overflow-wrap: anywhere;
 }
@@ -568,11 +553,9 @@ button:disabled {
 
 #recent-order {
   margin: 14px 0;
-  padding: 16px 0;
-  background-image: var(--cut-red-t), var(--cut-red-b);
-  background-size: var(--cut-size), 100% var(--cut-h), var(--cut-size), 100% var(--cut-h);
-  background-position: left top, left top, left bottom, left bottom;
-  background-repeat: repeat-x, no-repeat, repeat-x, no-repeat;
+  padding: 14px 0;
+  border-top: 1px dashed var(--red);
+  border-bottom: 1px dashed var(--red);
   border-radius: 0;
 }
 
@@ -724,10 +707,7 @@ footer {
 .lines {
   margin: 0 0 20px;
   padding: 0;
-  background-image: var(--cut-t);
-  background-size: var(--cut-size), 100% var(--cut-h);
-  background-position: left top, left top;
-  background-repeat: repeat-x, no-repeat;
+  border-top: 1px dashed var(--ink);
   list-style: none;
 }
 
@@ -736,10 +716,7 @@ footer {
   justify-content: space-between;
   gap: 16px;
   padding: 12px 0;
-  background-image: var(--cut-b);
-  background-size: var(--cut-size), 100% var(--cut-h);
-  background-position: left bottom, left bottom;
-  background-repeat: repeat-x, no-repeat;
+  border-bottom: 1px dashed var(--ink);
   margin: 0;
 }
 
@@ -749,11 +726,8 @@ footer {
 
 .order-meta {
   margin-top: 28px;
-  padding-top: 16px;
-  background-image: var(--cut-t);
-  background-size: var(--cut-size), 100% var(--cut-h);
-  background-position: left top, left top;
-  background-repeat: repeat-x, no-repeat;
+  padding-top: 14px;
+  border-top: 1px dashed var(--ink);
 }
 
 footer {
@@ -783,20 +757,14 @@ footer nav {
   grid-template-columns: max-content 1fr;
   gap: 0 20px;
   margin: 24px 0 40px;
-  background-image: var(--cut-t);
-  background-size: var(--cut-size), 100% var(--cut-h);
-  background-position: left top, left top;
-  background-repeat: repeat-x, no-repeat;
+  border-top: 1px dashed var(--ink);
 }
 
 .profile dt,
 .profile dd {
   margin: 0;
   padding: 10px 0;
-  background-image: var(--cut-b);
-  background-size: var(--cut-size), 100% var(--cut-h);
-  background-position: left bottom, left bottom;
-  background-repeat: repeat-x, no-repeat;
+  border-bottom: 1px dashed var(--ink);
 }
 
 .profile dt {
@@ -821,10 +789,7 @@ main .prices {
   list-style: none;
   margin: 8px 0 16px;
   padding: 0;
-  background-image: var(--cut-t);
-  background-size: var(--cut-size), 100% var(--cut-h);
-  background-position: left top, left top;
-  background-repeat: repeat-x, no-repeat;
+  border-top: 1px dashed var(--ink);
 }
 
 main .prices li {
@@ -833,10 +798,7 @@ main .prices li {
   gap: 16px;
   margin: 0;
   padding: 10px 0;
-  background-image: var(--cut-b);
-  background-size: var(--cut-size), 100% var(--cut-h);
-  background-position: left bottom, left bottom;
-  background-repeat: repeat-x, no-repeat;
+  border-bottom: 1px dashed var(--ink);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -872,7 +834,7 @@ main .prices li {
   }
 
   .profile dt {
-    background-image: none;
+    border-bottom: 0;
     padding-bottom: 0;
   }
 
