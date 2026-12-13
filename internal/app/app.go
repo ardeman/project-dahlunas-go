@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/ardeman/project-dahlunas-go/internal/account"
+	"github.com/ardeman/project-dahlunas-go/internal/admin"
 	"github.com/ardeman/project-dahlunas-go/internal/delivery"
 	"github.com/ardeman/project-dahlunas-go/internal/midtrans"
 	"github.com/ardeman/project-dahlunas-go/internal/orderstore"
@@ -75,6 +76,9 @@ func Handler() (http.Handler, error) {
 		for i := range products {
 			products[i].KeyID = uint8(keyID)
 		}
+	}
+	if err := configureAdmin(&config); err != nil {
+		return nil, err
 	}
 	// A closed shop still lists its products and prices, as Midtrans's review asks.
 	if !enabled {
@@ -176,6 +180,21 @@ func Handler() (http.Handler, error) {
 	}
 	config.ClientKey = os.Getenv("MIDTRANS_CLIENT_KEY")
 	return web.Handler(config), nil
+}
+
+func configureAdmin(config *web.Options) error {
+	clientID := strings.TrimSpace(os.Getenv("GOOGLE_OAUTH_CLIENT_ID"))
+	adminEmails := strings.TrimSpace(os.Getenv("DAHLUNAS_ADMIN_EMAILS"))
+	adminKey := strings.TrimSpace(os.Getenv("DAHLUNAS_ADMIN_SESSION_KEY"))
+	if clientID == "" && adminEmails == "" && adminKey == "" {
+		return nil
+	}
+	auth, err := admin.New(clientID, adminEmails, adminKey)
+	if err != nil {
+		return err
+	}
+	config.Admin = auth
+	return nil
 }
 
 // SHOP_PRODUCTION names the shared environment; retain the original flag for old setups.

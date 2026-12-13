@@ -92,6 +92,16 @@ func TestProductionRejectsInsecureURLAndEmulator(t *testing.T) {
 	if _, err := Handler(); err == nil || !strings.Contains(err.Error(), "DAHLUNAS_TASK_TOKEN") {
 		t.Fatal("accepted a guessable task token", err)
 	}
+	t.Setenv("DAHLUNAS_TASK_TOKEN", "")
+	t.Setenv("GOOGLE_OAUTH_CLIENT_ID", "client.apps.googleusercontent.com")
+	if _, err := Handler(); err == nil {
+		t.Fatal("accepted incomplete admin config")
+	}
+	t.Setenv("DAHLUNAS_ADMIN_EMAILS", "mail@ardeman.com")
+	t.Setenv("DAHLUNAS_ADMIN_SESSION_KEY", strings.Repeat("ab", 32))
+	if _, err := Handler(); err != nil {
+		t.Fatal(err)
+	}
 }
 
 func TestCustomCatalogValidatesEachProjectKey(t *testing.T) {

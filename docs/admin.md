@@ -1,0 +1,51 @@
+# Admin dashboard
+
+`/admin` is a private area for Ardeman (and later other allowlisted Google
+accounts) to inspect stuck orders and reset Bedug activation moves. Buyers never
+see it; pages send `noindex`.
+
+## Setup
+
+All three variables are required together; if any is set, the others must be
+valid or the server refuses to start. Leave all three unset to disable `/admin`.
+The routes also need `SHOP_ENABLED=true` (orders live in Firestore through the
+shop service).
+
+1. Create a Google Cloud OAuth 2.0 **Web client** ID (or reuse one). Authorized
+   JavaScript origins must include the shop origin (for example
+   `https://dahlunas.ardeman.com` and `http://localhost:8080` for local runs).
+2. Set `GOOGLE_OAUTH_CLIENT_ID` to that client ID (public).
+3. Set `DAHLUNAS_ADMIN_EMAILS` to a comma-separated list of Google account
+   emails that may sign in (lowercase). Add further admins later by extending
+   the list and redeploying.
+4. Set `DAHLUNAS_ADMIN_SESSION_KEY` to at least 32 bytes of hex
+   (`openssl rand -hex 32`). Store it in Secret Manager on Cloud Run.
+
+## Sign-in
+
+Open `/admin/login`, choose Google, and complete the GIS prompt. Dahlunas
+verifies the ID token (audience, issuer, expiry, verified email) against the
+allowlist, then sets an HttpOnly `__session` cookie whose value starts with
+`adm.` (HMAC-signed, 12-hour life). Removing an email from the allowlist revokes
+access on the next request.
+
+Checkout CSRF also uses `__session`, but only as 64 hex characters. An admin
+session is never accepted as a CSRF token. Opening the shop while signed in to
+admin may replace the cookie with a new CSRF value; sign in again at `/admin`
+afterwards.
+
+## Pages
+
+- `/admin` — delivery-pending and awaiting-payment queues (same flags as the
+  delivery sweep), order-id lookup (32 hex), Bedug activation move reset.
+- `/admin/orders/{id}` — order detail (email, gateway, status, code when paid).
+
+There is no email search yet: order `created` / `email` live inside the Firestore
+JSON payload only. Queues and id lookup are enough for support; indexed fields
+can come later.
+
+## Activation reset
+
+`POST /admin/activations/reset` with `code_id` (32 lowercase hex, the activation
+document id) sets `Moves` to 0 so the buyer can move the code again. The current
+device binding is unchanged. See [activation](activation.md).

@@ -70,6 +70,7 @@ Record architectural choices here as one line each: date, decision, reason.
 - 2026-10-26: Checkout uses a bounded per-instance token bucket (burst 10, refill 30/minute) plus server-verified Turnstile required in production; avoids retaining buyer IPs or trusting proxy headers, while leaving payment webhooks unaffected. Fleet-wide edge quotas remain separate.
 
 - 2026-12-13: Zeny replaces Lemon Squeezy for hosted checkout: optional payment links beside Midtrans, A/B default via `CHECKOUT_AB_ZENY_PERCENT` with a buyer dropdown (including switch from an open Midtrans payment), signed `payment.paid` webhooks, and IDR amounts as decimal strings; one shared production flag; catalog stays Midtrans/IDR.
+- 2026-12-13: Owner admin at `/admin` uses Google Identity Services plus an email allowlist (`DAHLUNAS_ADMIN_EMAILS`) and a signed `adm.…` `__session` cookie (Hosting only forwards that name; checkout CSRF stays 64 hex and rejects admin sessions); queues reuse Firestore delivery/payment flags; Bedug move resets go through the dashboard instead of hand-editing Firestore.
 
 - 2026-10-26: Owned projects use a validated JSON catalog with per-project signing key IDs and bilingual delivery copy; each order snapshots its product and wording so configuration changes cannot alter pending fulfillment. Secrets remain in environment variables.
 

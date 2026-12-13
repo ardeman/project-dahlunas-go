@@ -99,4 +99,28 @@ func TestActivationMovesBetweenDevices(t *testing.T) {
 			t.Fatal("accepted", bad, err)
 		}
 	}
+
+	var codeID string
+	for id, rec := range store.records {
+		if rec.Moves > 0 {
+			codeID = id
+			break
+		}
+	}
+	if codeID == "" {
+		t.Fatal("expected a moved activation record")
+	}
+	got, err := s.ResetActivation(ctx, codeID)
+	if err != nil || got.Moves != 0 {
+		t.Fatal(got, err)
+	}
+	if _, left, err := s.Activate(ctx, code, device(1), true); err != nil || left != MaxMoves-1 {
+		t.Fatal("reset should allow another move", left, err)
+	}
+	if _, err := s.ResetActivation(ctx, strings.Repeat("0", 32)); !errors.Is(err, ErrNotFound) {
+		t.Fatal(err)
+	}
+	if _, err := s.ResetActivation(ctx, "bad"); !errors.Is(err, ErrInput) {
+		t.Fatal(err)
+	}
 }

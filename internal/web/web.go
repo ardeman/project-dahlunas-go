@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"net/http"
 
+	"github.com/ardeman/project-dahlunas-go/internal/admin"
 	"github.com/ardeman/project-dahlunas-go/internal/shop"
 )
 
@@ -34,6 +35,8 @@ type Options struct {
 	Support, RefundID, RefundEN string
 	// TaskToken authorizes Cloud Scheduler's delivery sweep.
 	TaskToken string
+	// Admin enables /admin when Google allowlist sign-in is configured.
+	Admin *admin.Auth
 }
 
 // groups lists the projects on sale, or on show while checkout is closed.
@@ -94,6 +97,7 @@ func Handler(options ...Options) http.Handler {
 	registerShop(mux, config)
 	registerTasks(mux, config)
 	registerActivations(mux, config)
+	registerAdmin(mux, config)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// no-referrer would make browsers post forms with Origin: null, failing the checkout origin check.

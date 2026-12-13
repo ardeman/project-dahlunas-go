@@ -15,8 +15,9 @@ offline.
 - The first device to activate a code holds it.
 - The same device can activate or check again at any time; nothing changes.
 - When the buyer enters the code on another device, the code moves there, up to
-  `3` times per code. After that Dahlunas refuses moves; support can reset the
-  record's `Moves` field in Firestore by hand.
+  `3` times per code. After that Dahlunas refuses moves; support resets `Moves`
+  to 0 from `/admin` ([admin dashboard](admin.md)), or by editing the Firestore
+  activation record by hand.
 - The app's periodic check never moves a code. If the code has moved, the check
   answers `moved` and the app drops its activation.
 - Moving takes effect on the old device at its next online check. An offline

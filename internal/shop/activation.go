@@ -106,3 +106,27 @@ func (s *Service) Activate(ctx context.Context, code, install string, move bool)
 	activation, err := unlock.SignActivation(key, unlock.Activation{KeyID: keyID, Project: c.Project, CodeID: c.ID, Device: device, Day: day})
 	return activation, MaxMoves - record.Moves, err
 }
+
+// codeIDHex is the Firestore activation document id (16-byte code id as hex).
+var codeIDHex = regexp.MustCompile(`^[a-f0-9]{32}$`)
+
+// ResetActivation clears the move counter so support can unlock a stuck code.
+// The current device binding stays; the buyer can move again up to MaxMoves.
+func (s *Service) ResetActivation(ctx context.Context, codeID string) (ActivationRecord, error) {
+	if s.Activations == nil || !codeIDHex.MatchString(codeID) {
+		return ActivationRecord{}, ErrInput
+	}
+	record, err := s.Activations.GetActivation(ctx, codeID)
+	if err != nil {
+		return ActivationRecord{}, err
+	}
+	if record.Moves == 0 {
+		return record, nil
+	}
+	record.Moves = 0
+	record.Updated = s.now()
+	if err := s.Activations.SaveActivation(ctx, record); err != nil {
+		return ActivationRecord{}, err
+	}
+	return record, nil
+}

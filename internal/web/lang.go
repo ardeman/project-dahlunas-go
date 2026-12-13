@@ -64,6 +64,9 @@ func preferred(header string) string {
 // EN reports whether the page is in English.
 func (p page) EN() bool { return p.Lang == "en" }
 
+// KeepLang reports whether links and forms should carry ?lang=.
+func (p page) KeepLang() bool { return p.chosen }
+
 // T picks the Indonesian or English text.
 func (p page) T(id, en string) string {
 	if p.EN() {

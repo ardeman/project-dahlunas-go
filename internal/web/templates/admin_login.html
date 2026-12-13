@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>{{if not .Production}}Sandbox · {{end}}{{.T "Masuk admin" "Admin sign-in"}} · Dahlunas</title>
+<link rel="stylesheet" href="/static/shop.css"><link rel="icon" href="/static/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>{{template "header" .}}
+<main>
+<h1>{{.T "Admin" "Admin"}}</h1>
+<p class="muted">{{.T "Masuk dengan Google. Hanya email yang diizinkan." "Sign in with Google. Allowlisted emails only."}}</p>
+<div id="g_id_onload" data-client_id="{{.ClientID}}" data-callback="onAdminGoogle" data-auto_prompt="false" data-ux_mode="popup"></div>
+<div class="g_id_signin" data-type="standard" data-theme="outline" data-text="signin_with" data-shape="rectangular"></div>
+<form id="admin-session" method="post" action="{{.Href "/admin/session"}}"><input type="hidden" name="id_token" id="id_token"></form>
+<script>
+function onAdminGoogle(response) {
+  document.getElementById("id_token").value = response.credential;
+  document.getElementById("admin-session").submit();
+}
+</script>
+</main>{{template "footer" .}}</body></html>

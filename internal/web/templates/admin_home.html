@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>{{if not .Production}}Sandbox · {{end}}{{.T "Admin" "Admin"}} · Dahlunas</title>
+<link rel="stylesheet" href="/static/shop.css"><link rel="icon" href="/static/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+</head>
+<body>{{template "header" .}}
+<main>
+<h1>{{.T "Admin" "Admin"}}</h1>
+<p class="muted">{{.Email}}</p>
+<form method="post" action="{{.Href "/admin/logout"}}" style="margin-bottom:1.5rem"><button type="submit">{{.T "Keluar" "Sign out"}}</button></form>
+
+{{if eq .Notice "reset"}}<p role="status">{{.T "Batas pindah aktivasi direset." "Activation move limit reset."}}</p>{{else if eq .Notice "missing"}}<p role="status">{{.T "Rekaman aktivasi tidak ditemukan." "Activation record not found."}}</p>{{else if eq .Notice "invalid"}}<p role="status">{{.T "ID kode tidak valid." "Invalid code id."}}</p>{{end}}
+
+<section>
+<h2>{{.T "Cari pesanan" "Find order"}}</h2>
+<form method="get" action="/admin/lookup">
+{{if .KeepLang}}<input type="hidden" name="lang" value="{{.Lang}}">{{end}}
+<label for="order-id">{{.T "ID pesanan" "Order id"}}</label>
+<input id="order-id" name="id" value="{{.Lookup}}" required pattern="[a-f0-9]{32}" maxlength="32" spellcheck="false" autocomplete="off">
+<button type="submit">{{.T "Buka" "Open"}}</button>
+</form>
+</section>
+
+<section>
+<h2>{{.T "Pengiriman tertunda" "Delivery pending"}}</h2>
+{{if .Undelivered}}
+<ul class="lines" aria-label="{{.T "Pengiriman tertunda" "Delivery pending"}}">
+{{range .Undelivered}}
+<li><span class="product"><a href="{{$.Href (printf "/admin/orders/%s" .ID)}}">{{.ID}}</a> · {{$.T .Product.NameID .Product.NameEN}}</span><span class="price nowrap">{{if .EmailSent}}{{$.T "email ok" "email ok"}}{{else}}{{$.T "email…" "email…"}}{{end}}</span></li>
+{{end}}
+</ul>
+{{else}}<p class="muted">{{.T "Tidak ada." "None."}}</p>{{end}}
+</section>
+
+<section>
+<h2>{{.T "Menunggu pembayaran" "Awaiting payment"}}</h2>
+{{if .Unpaid}}
+<ul class="lines" aria-label="{{.T "Menunggu pembayaran" "Awaiting payment"}}">
+{{range .Unpaid}}
+<li><span class="product"><a href="{{$.Href (printf "/admin/orders/%s" .ID)}}">{{.ID}}</a> · {{$.T .Product.NameID .Product.NameEN}}</span><span class="price nowrap">{{.Product.GatewayName}}</span></li>
+{{end}}
+</ul>
+{{else}}<p class="muted">{{.T "Tidak ada." "None."}}</p>{{end}}
+</section>
+
+<section>
+<h2>{{.T "Reset aktivasi Bedug" "Reset Bedug activation"}}</h2>
+<p class="muted">{{.T "Mengosongkan hitungan pindah (maks. 3) untuk ID kode 32 hex." "Clears the move counter (max 3) for a 32-hex code id."}}</p>
+<form method="post" action="{{.Href "/admin/activations/reset"}}">
+<label for="code-id">{{.T "ID kode" "Code id"}}</label>
+<input id="code-id" name="code_id" value="{{.Reset}}" required pattern="[a-f0-9]{32}" maxlength="32" spellcheck="false" autocomplete="off">
+<button type="submit">{{.T "Reset pindah" "Reset moves"}}</button>
+</form>
+</section>
+</main>{{template "footer" .}}</body></html>

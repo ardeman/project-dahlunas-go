@@ -114,9 +114,12 @@ and [widget setup](https://developers.cloudflare.com/turnstile/get-started/clien
 ## Payment and delivery behavior
 
 - `POST /checkout` accepts a catalog slug and delivery email, with consent and
-  same-browser CSRF protection. Amounts come from the catalog, never the browser.
-  Snap is embedded on the order page as soon as it loads; it lists whichever
-  channels Midtrans has activated for the merchant.
+  same-browser CSRF protection (the `__session` cookie holds a 64-character hex
+  token; Firebase Hosting forwards only that cookie name). An optional
+  [admin](admin.md) session reuses `__session` with an `adm.…` value that checkout
+  rejects as CSRF. Amounts come from the catalog, never the browser. Snap is
+  embedded on the order page as soon as it loads; it lists whichever channels
+  Midtrans has activated for the merchant.
 - Orders are stored before a gateway session is created. A failed gateway request
   can leave an unpaid order; it never creates a code. Retrying checkout starts a
   new order. Each order has a separate random private viewing token.
