@@ -65,6 +65,7 @@ type Order struct {
 	// Method is the payment type chosen at the gateway.
 	Method    string
 	Paid      bool
+	PaidAt    time.Time // First payment confirmation recorded by Dahlunas.
 	EmailSent bool
 	// AccountUID binds a Catat Saja checkout; AccountDone after deliverPlus.
 	AccountUID                            string
@@ -706,6 +707,7 @@ func (s *Service) apply(ctx context.Context, name string, status payment.Status)
 				return errors.New("shop: account order incomplete")
 			}
 			o.Paid = true
+			o.PaidAt = s.now()
 		}
 		err = s.Store.Save(ctx, o)
 		if errors.Is(err, ErrConflict) {

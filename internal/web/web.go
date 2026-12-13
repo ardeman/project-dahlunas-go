@@ -33,7 +33,7 @@ type Options struct {
 	ClientKey                   string
 	Production                  bool
 	Support, RefundID, RefundEN string
-	// TaskToken authorizes Cloud Scheduler's delivery sweep.
+	// TaskToken authorizes Cloud Scheduler's delivery sweep and daily report.
 	TaskToken string
 	// Admin enables /admin when Google allowlist sign-in is configured.
 	Admin *admin.Auth

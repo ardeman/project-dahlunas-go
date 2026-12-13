@@ -81,6 +81,7 @@ The server serves a bilingual shop at `/`, policies at `/terms`, `/refunds` and 
 6. **Ready for a rush** (traffic stays small, since apps check codes offline; these are what break first):
    - Resend domain `dahlunas.ardeman.com` is verified (sandbox delivery passed on 2026-10-26); monitor delivery. Codes are also shown on the paid page.
    - Checkout has a per-instance rate limit and server-verified Turnstile protection, configured in production. Fleet-wide edge limits remain future work.
+   - [Daily sales email](docs/checkout.md#daily-sales-email) requires a production Scheduler job at 08:00 WIB. Each allowlisted admin receives a separate email only for days with confirmed payments.
    - Delivery retries: a scheduled sweep resends stuck emails and logs orders needing review ([delivery monitoring](docs/checkout.md#delivery-monitoring)); its Cloud Scheduler job and log alerts run on `dahlunas-development` since 2026-10-26 and on production since 2026-11-16 (job resumed when sales opened). One code per payment is enforced by conditional writes and a fixed code ID. The same sweep asks Midtrans about unpaid orders whose notification never arrived and fulfils those found paid; Zeny orders use the stored payment-link id when present.
    - Card fraud and chargebacks: keep amounts small; codes checked offline can't be taken back.
    - Midtrans may ask for more documents as volume grows; taxes (NPWP; VAT abroad unless a merchant of record handles it).

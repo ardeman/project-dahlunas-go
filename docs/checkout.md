@@ -210,3 +210,27 @@ References: [Midtrans Snap integration](https://docs.midtrans.com/docs/snap-snap
 [Firestore REST](https://firebase.google.com/docs/firestore/use-rest-api),
 [conditional writes](https://cloud.google.com/firestore/docs/reference/rest/v1/projects.databases.documents/patch),
 [Resend idempotency](https://resend.com/docs/dashboard/emails/idempotency-keys).
+
+## Daily sales email
+
+After deploying production with checkout, admin sign-in and the delivery task
+token configured, create a separate Cloud Scheduler job. Use the production
+Cloud Run origin and the same bearer token as the delivery sweep. Supply the
+token from Secret Manager without pasting it into shell history.
+
+```sh
+gcloud scheduler jobs create http dahlunas-daily \
+  --location asia-southeast2 --schedule "0 8 * * *" --time-zone Asia/Jakarta \
+  --uri "${SERVICE_URL:?}/tasks/daily" --http-method POST \
+  --headers "Authorization=Bearer ${DAHLUNAS_TASK_TOKEN:?}" \
+  --max-retry-attempts 4 --max-retry-duration 2h
+```
+
+Each call covers the previous calendar day in WIB, using when Dahlunas first
+confirmed payment. Older paid records use the first delivery attempt if known
+and are skipped if neither timestamp exists. Totals are gross, by currency.
+The task scans order history and skips empty days. It saves the first nonempty
+report in `orders-production-daily/YYYY-MM-DD` so pending delivery IDs stay
+consistent across retries. Each address in `DAHLUNAS_ADMIN_EMAILS` gets a
+separate Resend request with a stable key per recipient and day. Retry before
+midnight WIB, since the report date changes at midnight.

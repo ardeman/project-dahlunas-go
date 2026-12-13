@@ -155,7 +155,7 @@ func TestConcurrentNotificationsMakeOneCodeAndEmail(t *testing.T) {
 		t.Fatal(err)
 	}
 	saved, _ := s.Store.Get(context.Background(), o.ID)
-	if !saved.Paid || !saved.EmailSent || m.calls != 1 || saved.Code != m.code {
+	if saved.PaidAt.IsZero() || !saved.Paid || !saved.EmailSent || m.calls != 1 || saved.Code != m.code {
 		t.Fatalf("paid=%v sent=%v calls=%d", saved.Paid, saved.EmailSent, m.calls)
 	}
 	decoded, err := unlock.Parse(saved.Code)

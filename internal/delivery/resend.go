@@ -41,11 +41,15 @@ func (r *Resend) Send(ctx context.Context, o shop.Order) error {
 	text += pick(copy.Instructions, "\n") + "\n\n" +
 		pick(shop.Text{ID: "Pesanan", EN: "Order"}, " / ") + ": " + o.ID + "\n" +
 		pick(shop.Text{ID: "Bantuan", EN: "Support"}, " / ") + ": " + r.support
-	body := map[string]any{
-		"from": r.from, "to": []string{o.Email}, "reply_to": r.support,
-		"subject": pick(copy.Subject, " / "),
-		"text":    text,
+	key := "unlock/" + o.ID
+	if o.Product.Account {
+		key = "plus/" + o.ID
 	}
+	return r.SendText(ctx, o.Email, pick(copy.Subject, " / "), text, key)
+}
+
+func (r *Resend) SendText(ctx context.Context, to, subject, text, key string) error {
+	body := map[string]any{"from": r.from, "to": []string{to}, "reply_to": r.support, "subject": subject, "text": text}
 	b, err := json.Marshal(body)
 	if err != nil {
 		return err
@@ -53,10 +57,6 @@ func (r *Resend) Send(ctx context.Context, o shop.Order) error {
 	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, r.endpoint, bytes.NewReader(b))
 	req.Header.Set("Authorization", "Bearer "+r.key)
 	req.Header.Set("Content-Type", "application/json")
-	key := "unlock/" + o.ID
-	if o.Product.Account {
-		key = "plus/" + o.ID
-	}
 	req.Header.Set("Idempotency-Key", key)
 	resp, err := r.client.Do(req)
 	if err != nil {

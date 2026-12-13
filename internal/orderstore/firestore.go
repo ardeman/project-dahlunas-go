@@ -338,3 +338,41 @@ func (f *Firestore) orderPage(ctx context.Context, query url.Values) ([]shop.Ord
 	}
 	return orders, result.NextPageToken, nil
 }
+
+// DailyReport freezes the first nonempty report so retries use identical text
+// even when a pending delivery completes between scheduler calls.
+func (f *Firestore) DailyReport(ctx context.Context, day string, build func([]shop.Order) string) (string, error) {
+	target := f.documents + "/" + f.collection + "-daily/" + day
+	d, err := f.exchange(ctx, http.MethodGet, target, nil)
+	if errors.Is(err, shop.ErrNotFound) {
+		orders, err := f.Orders(ctx)
+		if err != nil {
+			return "", err
+		}
+		body := build(orders)
+		if body == "" {
+			return "", nil
+		}
+		data, _ := json.Marshal(document{Fields: map[string]value{"body": {String: &body}}})
+		_, err = f.exchange(ctx, http.MethodPatch, target+"?currentDocument.exists=false", bytes.NewReader(data))
+		if err == nil {
+			return body, nil
+		}
+		if !errors.Is(err, shop.ErrConflict) {
+			return "", err
+		}
+		return dailyBody(f.exchange(ctx, http.MethodGet, target, nil))
+	}
+	return dailyBody(d, err)
+}
+
+func dailyBody(d document, err error) (string, error) {
+	if err != nil {
+		return "", err
+	}
+	body := d.Fields["body"].String
+	if body == nil || *body == "" {
+		return "", errors.New("store: invalid daily report")
+	}
+	return *body, nil
+}

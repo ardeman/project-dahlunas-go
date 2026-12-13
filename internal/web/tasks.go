@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"log"
 	"net/http"
+	"time"
 )
 
 // registerTasks serves the delivery and payment sweep for Cloud Scheduler. It is routed
@@ -13,8 +14,22 @@ func registerTasks(mux *http.ServeMux, config Options) {
 	if config.Shop == nil || config.TaskToken == "" {
 		return
 	}
+	if config.Production && config.Admin != nil {
+		mux.HandleFunc("POST /tasks/daily", func(w http.ResponseWriter, r *http.Request) {
+			if !authorized(r, config.TaskToken) {
+				http.Error(w, "Unauthorized", 401)
+				return
+			}
+			if err := sendDaily(r.Context(), config, time.Now()); err != nil {
+				log.Print("daily report failed")
+				http.Error(w, "daily report failed", 503)
+				return
+			}
+			w.WriteHeader(204)
+		})
+	}
 	mux.HandleFunc("POST /tasks/deliveries", func(w http.ResponseWriter, r *http.Request) {
-		if subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+config.TaskToken)) != 1 {
+		if !authorized(r, config.TaskToken) {
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
@@ -40,4 +55,8 @@ func registerTasks(mux *http.ServeMux, config Options) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]int{"delivered": report.Delivered, "pending": report.Pending, "review": len(report.Review), "confirmed": len(report.Confirmed), "paymentReview": len(report.PaymentReview)})
 	})
+}
+
+func authorized(r *http.Request, token string) bool {
+	return subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) == 1
 }

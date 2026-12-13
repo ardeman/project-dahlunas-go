@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/ardeman/project-dahlunas-go/internal/shop"
@@ -246,5 +247,37 @@ func TestOrdersReadsAllPages(t *testing.T) {
 	orders, err := f.Orders(context.Background())
 	if err != nil || len(orders) != 2 || orders[0].ID != "first" || orders[1].ID != "second" || !orders[1].Paid {
 		t.Fatalf("unexpected history: %v, %v", orders, err)
+	}
+}
+
+func TestDailyReportSnapshot(t *testing.T) {
+	var reads atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/orders-production") {
+			io.WriteString(w, "{}")
+			return
+		}
+		if r.Method == "PATCH" {
+			if r.URL.Query().Get("currentDocument.exists") != "false" {
+				t.Error("missing precondition")
+			}
+			w.WriteHeader(409)
+			return
+		}
+		if reads.Add(1) == 1 {
+			w.WriteHeader(404)
+			return
+		}
+		if r.URL.Path != "/orders-production-daily/2026-12-12" {
+			t.Error(r.URL.Path)
+		}
+		io.WriteString(w, `{"fields":{"body":{"stringValue":"original"}}}`)
+	}))
+	defer server.Close()
+	f, _ := New("test-project", "local-token", "", true)
+	f.documents = server.URL
+	body, err := f.DailyReport(t.Context(), "2026-12-12", func([]shop.Order) string { return "competing report" })
+	if err != nil || body != "original" {
+		t.Fatal(body, err)
 	}
 }
