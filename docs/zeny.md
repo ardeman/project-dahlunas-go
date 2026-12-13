@@ -48,3 +48,12 @@ payment link with local methods and international cards). Catalog entries stay
    Zeny's UI.
 3. Confirm the order page shows **LUNAS** and the unlock code, and that
    `/webhooks/zeny` logged a verified `payment.paid` on the Cloud Run service.
+
+## Production
+
+Production uses the Live API base (`https://api.usezeny.com`), Live secret key,
+and a Production webhook endpoint at `https://dahlunas.ardeman.com/webhooks/zeny`
+for `payment.paid`. Sandbox and Production each have their own `whsec_…`.
+Zeny's go-live checklist was completed on 2026-12-13 (Live key, Production
+endpoint, sandbox test event `2xx`, and signature check `401` / Passed).
+`CHECKOUT_AB_ZENY_PERCENT` controls how often the shop defaults to Zeny.
