@@ -59,7 +59,10 @@ Record architectural choices here as one line each: date, decision, reason.
 
 - 2026-10-26: GitHub Actions deploys both Cloud Run services after the checks pass on `main`, development automatically and production after the owner's approval in a GitHub environment, signing in through Workload Identity Federation as a narrow deployer account; a manual deploy was forgotten once, and no long-lived Google key may sit in GitHub. Pushes that change only docs, Hosting or CI files skip both deploys. The approval is its own job, which a newer push cancels while it waits, so only the latest build is offered; the deploy job after it never cancels. Firebase Hosting stays a manual deploy, since its rewrite rarely changes.
 
-- 2026-10-26: Pages look like an Indonesian receipt: white paper, true black, one stamp red, self-hosted Archivo (OFL, no third-party font requests that would expose buyer IPs), dashed rules only between line items, and a single "LUNAS" stamp as the memorable element; avoids generic generated-site tells (gradient washes, shadowed rounded cards, uppercase eyebrows).
+- 2026-10-26: Pages look like an Indonesian shopping receipt (struk belanja): white paper, true black, one stamp red, self-hosted Archivo (OFL, no third-party font requests that would expose buyer IPs), dashed rules between line items (home projects, amount choices, order details, terms prices), and a single "LUNAS" stamp as the memorable element; avoids generic generated-site tells (gradient washes, shadowed rounded cards, uppercase eyebrows). Not a thermal strip on a desk.
+
+- 2026-12-13: Shop UI polish keeps the struk belanja direction: denser type, paper column on a cool desk grey, home and checkout amounts as line items instead of bordered cards or price boxes; separators are serrated cut edges of torn paper (zigzag teeth into the desk), with dashed rules for the home project list; screenshots stay on project pages only.
+
 
 - 2026-10-26: Email delivery is retried by a Cloud Scheduler call to a bearer-token endpoint that queries a top-level `deliveryPending` Firestore field, with fixed log lines for log-based alerts; Cloud Run has no background worker, and gateway notifications alone may stop before a stuck email is sent.
 

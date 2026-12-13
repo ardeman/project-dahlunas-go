@@ -40,7 +40,7 @@
       {{if $g.Amounts}}
       <fieldset><legend>{{if $g.Account}}{{.T "Lama aktif" "Duration"}}{{else}}{{.T "Jumlah" "Amount"}}{{end}}</legend>
       <div class="amounts">
-        {{range $g.Products}}<label class="amount"><input type="radio" name="product" value="{{.Slug}}" {{if eq .Slug $p.Slug}}checked{{end}} required{{if $off}} disabled{{end}}><span>{{if .Months}}<strong class="months">{{$.Months .Months}}</strong> {{end}}{{.FormattedPrice}}</span></label>{{end}}
+        {{range $g.Products}}<label class="amount"><input type="radio" name="product" value="{{.Slug}}" {{if eq .Slug $p.Slug}}checked{{end}} required{{if $off}} disabled{{end}}><span>{{if .Months}}<strong class="months">{{$.Months .Months}}</strong>{{end}}<span class="price">{{.FormattedPrice}}</span></span></label>{{end}}
       </div>
       <p class="muted">{{template "via" (print $.Lang " " $p.GatewayName)}}</p>
       </fieldset>

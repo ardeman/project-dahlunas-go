@@ -68,12 +68,12 @@ func TestAccountCheckoutPage(t *testing.T) {
 	s.Store.(*webStore).orders[id] = shop.Order{ID: id, ViewToken: view, Product: products[len(products)-2], State: "pending", SnapToken: "snap"}
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", "https://shop.example/orders/"+id+"/"+view+"?lang=en", nil))
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "Catat Saja Plus · 3 months · Rp 49.000") || !strings.Contains(w.Body.String(), `id="snap-resume">Continue payment<`) {
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Catat Saja Plus · 3 months") || !strings.Contains(w.Body.String(), `class="price nowrap">Rp 49.000<`) || !strings.Contains(w.Body.String(), `id="snap-resume">Continue payment<`) {
 		t.Fatal(w.Code, w.Body.String())
 	}
 	// Policies cover prepaid access in both languages.
 	for path, want := range map[string]string{
-		"/terms?lang=en":   "<h2>Catat Saja Plus</h2><ul class=\"pills\"><li><span>1 month</span> Rp 19.000</li><li><span>3 months</span> Rp 49.000</li>",
+		"/terms?lang=en":   "<h2>Catat Saja Plus</h2><ul class=\"prices\"><li><span>1 month</span><span class=\"price\">Rp 19.000</span></li><li><span>3 months</span><span class=\"price\">Rp 49.000</span></li>",
 		"/terms?lang=id":   "tidak diperpanjang atau ditagih otomatis",
 		"/privacy?lang=en": "stores the account ID",
 		"/privacy?lang=id": "menyimpan ID dan email akun",

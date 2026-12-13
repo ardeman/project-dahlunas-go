@@ -44,7 +44,7 @@ func TestPaidPageFollowsDelivery(t *testing.T) {
 		"turning on":     {shop.Order{Product: plus, EmailFirstAttempt: ago(time.Second)}, "en", []string{fast, `hx-select="#delivery"`, "Turning on Plus, usually"}, []string{"Plus is on.", "Open Catat Saja"}},
 		"not started":    {shop.Order{Product: plus}, "en", []string{fast, "Turning on Plus, usually"}, nil},
 		"on, no email":   {shop.Order{Product: plus, AccountDone: true, EmailFirstAttempt: ago(time.Second)}, "en", []string{fast, "Plus is on.", "1 month added to your account.", `href="https://catatsaja.ardeman.com" rel="noreferrer"`, "email is on its way"}, []string{"Turning on"}},
-		"done":           {shop.Order{Product: plus, AccountDone: true, EmailSent: true, EmailFirstAttempt: ago(time.Hour)}, "en", []string{"Plus is on.", "Open Catat Saja", "sent to your email", `<span class="nowrap">Rp 19.000</span>`}, []string{polls}},
+		"done":           {shop.Order{Product: plus, AccountDone: true, EmailSent: true, EmailFirstAttempt: ago(time.Hour)}, "en", []string{"Plus is on.", "Open Catat Saja", "sent to your email", `<span class="price nowrap">Rp 19.000</span>`}, []string{polls}},
 		"selesai":        {shop.Order{Product: plus, AccountDone: true, EmailSent: true}, "id", []string{"Plus aktif.", "1 bulan ditambahkan", "Buka Catat Saja", "Konfirmasi telah dikirim"}, []string{polls}},
 		"slow":           {shop.Order{Product: plus, EmailFirstAttempt: ago(5 * time.Minute)}, "en", []string{slow, "longer than usual", "mailto:support@example.com"}, []string{"Open Catat Saja"}},
 		"lambat":         {shop.Order{Product: plus, EmailFirstAttempt: ago(5 * time.Minute)}, "id", []string{slow, "lebih lama dari biasanya"}, nil},

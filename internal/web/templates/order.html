@@ -6,11 +6,13 @@
 <body>{{template "header" .}}
 <main>
 <div id="order" data-project="{{.Order.GroupSlug}}" data-path="{{.Order.Path}}" data-state="{{if .Order.Paid}}paid{{else}}{{.Order.State}}{{end}}" data-created="{{.Order.Created.UnixMilli}}" {{if not .Order.Paid}}hx-get="{{.Href .Order.Path}}" hx-trigger="every 5s" hx-select="#order" hx-swap="outerHTML"{{end}}>
-<p class="product">{{.T .Order.Product.NameID .Order.Product.NameEN}}</p>
 {{if .Order.Paid}}
 <p class="stamp" aria-hidden="true">Lunas</p>
 <h1>{{.T "Terima kasih!" "Thank you!"}}</h1>
-<p>{{if .EN}}Your payment of <span class="nowrap">{{.Order.Product.FormattedPrice}}</span> is confirmed.{{else}}Pembayaran <span class="nowrap">{{.Order.Product.FormattedPrice}}</span> telah dikonfirmasi.{{end}}</p>
+<p>{{if .EN}}Your payment is confirmed.{{else}}Pembayaran telah dikonfirmasi.{{end}}</p>
+<ul class="lines" aria-label="{{.T "Rincian" "Details"}}">
+<li><span class="product">{{.T .Order.Product.NameID .Order.Product.NameEN}}{{if .Order.Product.Months}} · {{.Months .Order.Product.Months}}{{end}}</span><span class="price nowrap">{{.Order.Product.FormattedPrice}}</span></li>
+</ul>
 {{if not .Order.Product.Account}}
 <label for="code">{{.T "Kode" "Code"}}</label><textarea id="code" readonly rows="5" spellcheck="false">{{.Order.Code}}</textarea>
 <p>{{.T "Salin seluruh kode." "Copy the entire code."}}</p>
@@ -30,7 +32,9 @@
 </div>
 {{else}}
 <h1>{{.T "Selesaikan pembayaran" "Complete payment"}}</h1>
-<p>{{if .Order.Product.Months}}{{.T .Order.Product.NameID .Order.Product.NameEN}} · {{.Months .Order.Product.Months}} · {{end}}{{.Order.Product.FormattedPrice}}</p>
+<ul class="lines" aria-label="{{.T "Rincian" "Details"}}">
+<li><span class="product">{{.T .Order.Product.NameID .Order.Product.NameEN}}{{if .Order.Product.Months}} · {{.Months .Order.Product.Months}}{{end}}</span><span class="price nowrap">{{.Order.Product.FormattedPrice}}</span></li>
+</ul>
 {{if or (eq .Order.State "pending") (eq .Order.State "capture")}}
 {{if eq .Order.Product.GatewayName "lemonsqueezy"}}{{if .Order.CheckoutURL}}<a href="{{.Order.CheckoutURL}}" rel="noreferrer">{{.T "Bayar melalui Lemon Squeezy" "Pay with Lemon Squeezy"}}</a>{{end}}{{else}}
 <p class="muted">{{.T "Halaman ini diperbarui otomatis setelah bayar." "This page updates automatically after you pay."}}</p>
@@ -39,8 +43,10 @@
 {{else}}<p>{{.T "Pembayaran belum berhasil atau telah berakhir." "Payment was unsuccessful or has ended."}}</p><a href="{{.Href "/"}}">{{.T "Kembali ke toko" "Back to shop"}}</a>{{end}}
 <p id="payment-error" role="status"></p>
 {{end}}
+<div class="order-meta">
 <p class="muted">{{.T "Pesanan" "Order"}}: {{.Order.ID}}</p>
 <p>{{if .Order.Product.Account}}{{.T "Jaga kerahasiaan tautan ini; siapa pun yang memilikinya bisa melihat pesanan ini." "Keep this link private; anyone with it can see this order."}}{{else}}{{.T "Simpan tautan ini secara pribadi untuk melihat kode Anda." "Keep this link private to retrieve your code."}}{{end}}</p>
+</div>
 </div>
 {{if and (not .Order.Paid) (eq .Order.Product.GatewayName "midtrans") .Order.SnapToken}}{{if or (eq .Order.State "pending") (eq .Order.State "capture")}}<button type="button" id="snap-resume">{{.T "Lanjutkan pembayaran" "Continue payment"}}</button>{{end}}{{end}}
 </main>{{template "footer" .}}
