@@ -1,6 +1,6 @@
 # Checkout setup and operation
 
-For optional USD payments, see [Lemon Squeezy setup](lemonsqueezy.md).
+For the optional Zeny gateway beside Midtrans, see [Zeny setup](zeny.md).
 
 The default catalog sells Coba Lagi sponsor codes for **GitHub builds only**, using project 1,
 product 1. Rp5,000, Rp19,000 and Rp49,000 each unlock the same sponsor plan (up to
@@ -169,9 +169,8 @@ For Midtrans orders at least 10 minutes old, the sweep asks Midtrans for the
 transaction status (up to 50 orders per run). A paid order then gets its code
 and email through the same verified, idempotent path as a notification. Expired
 or cancelled orders take Midtrans's state. Orders still unpaid after 48 hours
-are marked `abandoned`, and a late notification can still fulfil them. Lemon
-Squeezy has no lookup by Dahlunas's order id, so its orders rely on its own
-webhook retries and are only marked `abandoned` after 48 hours. The response
+are marked `abandoned`, and a late notification can still fulfil them. Zeny
+orders are checked through the stored payment-link id when one exists. The response
 adds `confirmed` (orders found paid without a notification) and `paymentReview`
 (orders whose gateway status failed verification, such as a wrong amount).
 

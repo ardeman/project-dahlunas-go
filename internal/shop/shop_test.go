@@ -5,7 +5,6 @@ import (
 	"crypto/ed25519"
 	"errors"
 	"strconv"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -260,49 +259,42 @@ func TestMissingSigningKeyPreventsCheckout(t *testing.T) {
 	}
 }
 
-func TestLemonSqueezyOrderBinding(t *testing.T) {
-	for _, name := range []string{"paid", "wrong gateway", "wrong currency", "wrong amount", "wrong proof", "wrong variant", "different provider order"} {
+func TestZenyOrderBinding(t *testing.T) {
+	for _, name := range []string{"paid", "wrong gateway", "wrong currency", "wrong amount", "different provider order"} {
 		t.Run(name, func(t *testing.T) {
 			s, midtrans, m, _ := setup(t)
-			lemon := &gateway{}
-			s.Gateways = map[string]payment.Gateway{payment.LemonSqueezy: lemon}
+			zenyGw := &gateway{}
+			s.Gateways = map[string]payment.Gateway{payment.Zeny: zenyGw}
 			product := CobaLagi()[0]
-			product.Slug = "international"
-			product.Gateway = payment.LemonSqueezy
-			product.Currency = "USD"
-			product.Price = 599
-			product.VariantID = "34"
-			s.Products = append(s.Products, product)
-			o, err := s.Create(context.Background(), product.Slug, "buyer@example.com", "")
+			product.Slug = "zeny-checkout"
+			product.Gateway = payment.Zeny
+			s.Products = []Product{product}
+			o, err := s.CreateOnce(context.Background(), "zeny-key", product.Slug, "buyer@example.com", "", "en", payment.Zeny)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(o.PaymentProof) != 64 || lemon.checkout.Currency != "USD" || lemon.checkout.Amount != 599 || lemon.checkout.Proof != o.PaymentProof || lemon.checkout.VariantID != "34" {
+			if zenyGw.checkout.Currency != "IDR" || zenyGw.checkout.Amount != product.Price {
 				t.Fatal("checkout not bound")
 			}
-			status := payment.Status{ID: o.ID, Amount: 599, Currency: "USD", Proof: o.PaymentProof, VariantID: "34", ProviderID: "56", State: "paid", Paid: true}
+			status := payment.Status{ID: o.ID, Amount: product.Price, Currency: "IDR", ProviderID: "pl_test", State: "paid", Paid: true}
 			switch name {
 			case "wrong currency":
-				status.Currency = "IDR"
+				status.Currency = "USD"
 			case "wrong amount":
-				status.Amount = 598
-			case "wrong proof":
-				status.Proof = strings.Repeat("0", 64)
-			case "wrong variant":
-				status.VariantID = "35"
+				status.Amount = product.Price - 1
 			case "different provider order":
 				saved, _ := s.Store.Get(context.Background(), o.ID)
-				saved.ProviderID = "57"
+				saved.ProviderID = "pl_other"
 				if err := s.Store.Save(context.Background(), saved); err != nil {
 					t.Fatal(err)
 				}
 			}
-			lemon.status = status
+			zenyGw.status = status
 			if name == "wrong gateway" {
 				midtrans.status = status
 				err = s.Notify(context.Background(), nil)
 			} else {
-				err = s.NotifyGateway(context.Background(), payment.LemonSqueezy, nil, "signature")
+				err = s.NotifyGateway(context.Background(), payment.Zeny, nil, "signature")
 			}
 			saved, _ := s.Store.Get(context.Background(), o.ID)
 			if name != "paid" {
@@ -311,14 +303,12 @@ func TestLemonSqueezyOrderBinding(t *testing.T) {
 				}
 				return
 			}
-			if err != nil || !saved.Paid || saved.ProviderID != "56" || m.calls != 1 {
+			if err != nil || !saved.Paid || saved.ProviderID != "pl_test" || m.calls != 1 {
 				t.Fatal("valid payment not fulfilled", err)
 			}
 			original := saved.Code
-			// Currency and variant remain tied to the order snapshot after catalog edits.
-			s.Products = CobaLagi()
 			for i := 0; i < 2; i++ {
-				if err := s.NotifyGateway(context.Background(), payment.LemonSqueezy, nil, "signature"); err != nil {
+				if err := s.NotifyGateway(context.Background(), payment.Zeny, nil, "signature"); err != nil {
 					t.Fatal(err)
 				}
 			}

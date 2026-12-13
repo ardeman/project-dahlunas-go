@@ -183,40 +183,29 @@ func TestProductionModeCompatibility(t *testing.T) {
 	}
 }
 
-func TestLemonOnlyShopNeedsNoMidtransCredentials(t *testing.T) {
-	for name, value := range map[string]string{"SHOP_ENABLED": "true", "SHOP_PRODUCTION": "false", "MIDTRANS_PRODUCTION": "false", "MIDTRANS_SERVER_KEY": "", "MIDTRANS_CLIENT_KEY": "", "SHOP_BASE_URL": "http://localhost:8080", "SHOP_REFUND_ID": "Uji", "SHOP_REFUND_EN": "Test", "GOOGLE_CLOUD_PROJECT": "test-project", "RESEND_API_KEY": "test", "RESEND_FROM": "shop@example.com", "SHOP_SUPPORT_EMAIL": "support@example.com", "SHOP_KEY_ID": "", "FIRESTORE_EMULATOR_HOST": "localhost:8081", "DAHLUNAS_KEY_1_1": strings.Repeat("00", 32), "LEMONSQUEEZY_API_KEY": "test", "LEMONSQUEEZY_WEBHOOK_SECRET": "test-secret", "LEMONSQUEEZY_STORE_ID": "12"} {
+func TestZenyEnvRequiredWhenConfigured(t *testing.T) {
+	for name, value := range map[string]string{
+		"SHOP_ENABLED": "true", "SHOP_PRODUCTION": "false", "MIDTRANS_PRODUCTION": "false",
+		"MIDTRANS_SERVER_KEY": "test-server", "MIDTRANS_CLIENT_KEY": "test-client",
+		"SHOP_BASE_URL": "http://localhost:8080", "SHOP_REFUND_ID": "Uji", "SHOP_REFUND_EN": "Test",
+		"GOOGLE_CLOUD_PROJECT": "test-project", "RESEND_API_KEY": "test", "RESEND_FROM": "shop@example.com",
+		"SHOP_SUPPORT_EMAIL": "support@example.com", "SHOP_KEY_ID": "1",
+		"FIRESTORE_EMULATOR_HOST": "localhost:8081", "DAHLUNAS_KEY_1_1": strings.Repeat("00", 32),
+		"ZENY_API_SECRET_KEY": "test", "ZENY_API_BASE_URL": "https://api.example.com", "ZENY_WEBHOOK_SECRET": "test-secret",
+	} {
 		t.Setenv(name, value)
 	}
-	b, err := os.ReadFile("../shop/catalog/coba-lagi.json")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var projects []shop.ProjectConfig
-	json.Unmarshal(b, &projects)
-	for i := range projects[0].Products {
-		p := &projects[0].Products[i]
-		p.Gateway = "lemonsqueezy"
-		p.Currency = "USD"
-		p.VariantID = "34"
-		p.Price = 599
-	}
-	b, _ = json.Marshal(projects)
-	path := filepath.Join(t.TempDir(), "projects.json")
-	if err := os.WriteFile(path, b, 0600); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("SHOP_CATALOG_FILE", path)
 	h, err := Handler()
 	if err != nil {
 		t.Fatal(err)
 	}
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "US$ 5.99") {
-		t.Fatal("USD shop unavailable")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Zeny") {
+		t.Fatal("zeny-enabled shop unavailable")
 	}
-	t.Setenv("LEMONSQUEEZY_WEBHOOK_SECRET", "")
-	if _, err := Handler(); err == nil || !strings.Contains(err.Error(), "LEMONSQUEEZY_WEBHOOK_SECRET") {
+	t.Setenv("ZENY_WEBHOOK_SECRET", "")
+	if _, err := Handler(); err == nil || !strings.Contains(err.Error(), "ZENY_WEBHOOK_SECRET") {
 		t.Fatal(err)
 	}
 }

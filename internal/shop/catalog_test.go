@@ -129,33 +129,27 @@ func TestLegacyOrderDeliveryCopy(t *testing.T) {
 }
 
 func TestCatalogGatewayCurrencyPairs(t *testing.T) {
-	for _, name := range []string{"USD", "unknown gateway", "USD on Midtrans", "IDR on Lemon", "missing variant", "invalid variant", "too expensive"} {
+	for _, name := range []string{"valid IDR", "USD", "unknown gateway", "zeny in catalog", "variant on midtrans", "too expensive"} {
 		t.Run(name, func(t *testing.T) {
 			var projects []ProjectConfig
 			json.Unmarshal(defaultCatalog, &projects)
 			p := &projects[0].Products[0]
-			p.Gateway = payment.LemonSqueezy
-			p.Currency = "USD"
-			p.Price = 599
-			p.VariantID = "34"
 			switch name {
+			case "USD":
+				p.Currency = "USD"
 			case "unknown gateway":
 				p.Gateway = "other"
-			case "USD on Midtrans":
-				p.Gateway = payment.Midtrans
-			case "IDR on Lemon":
-				p.Currency = "IDR"
-			case "missing variant":
-				p.VariantID = ""
-			case "invalid variant":
-				p.VariantID = "../34"
+			case "zeny in catalog":
+				p.Gateway = payment.Zeny
+			case "variant on midtrans":
+				p.VariantID = "34"
 			case "too expensive":
-				p.Price = 100001
+				p.Price = 10_000_001
 			}
 			b, _ := json.Marshal(projects)
 			products, err := ParseCatalog(bytes.NewReader(b))
-			if name == "USD" {
-				if err != nil || products[0].FormattedPrice() != "US$ 5.99" {
+			if name == "valid IDR" {
+				if err != nil || products[0].FormattedPrice() != "Rp 5.000" {
 					t.Fatal(err)
 				}
 			} else if err == nil {

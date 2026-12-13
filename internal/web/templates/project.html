@@ -42,16 +42,21 @@
       <div class="amounts">
         {{range $g.Products}}<label class="amount"><input type="radio" name="product" value="{{.Slug}}" {{if eq .Slug $p.Slug}}checked{{end}} required{{if $off}} disabled{{end}}><span>{{if .Months}}<strong class="months">{{$.Months .Months}}</strong>{{end}}<span class="price">{{.FormattedPrice}}</span></span></label>{{end}}
       </div>
-      <p class="muted">{{template "via" (print $.Lang " " $p.GatewayName)}}</p>
       </fieldset>
       {{else}}
       <fieldset><legend>{{.T "Produk" "Product"}}</legend>
       <div class="choices">
         {{range $g.Products}}
-        <label class="choice"><input type="radio" name="product" value="{{.Slug}}" {{if eq .Slug $p.Slug}}checked{{end}} required{{if $off}} disabled{{end}}>{{if .Image.ID}}<img class="thumb" src="/static/products/{{$.T .Image.ID .Image.EN}}" alt="" loading="lazy">{{end}}<span class="item"><strong>{{$.T .NameID .NameEN}}</strong> <span class="price">{{.FormattedPrice}}</span><span class="detail">{{if not $g.Description.ID}}{{$.T .DescriptionID .DescriptionEN}} {{end}}<small>{{template "via" (print $.Lang " " .GatewayName)}}</small></span></span></label>
+        <label class="choice"><input type="radio" name="product" value="{{.Slug}}" {{if eq .Slug $p.Slug}}checked{{end}} required{{if $off}} disabled{{end}}>{{if .Image.ID}}<img class="thumb" src="/static/products/{{$.T .Image.ID .Image.EN}}" alt="" loading="lazy">{{end}}<span class="item"><strong>{{$.T .NameID .NameEN}}</strong> <span class="price">{{.FormattedPrice}}</span><span class="detail">{{if not $g.Description.ID}}{{$.T .DescriptionID .DescriptionEN}}{{end}}</span></span></label>
         {{end}}
       </div>
       </fieldset>
+      {{end}}
+      {{if and (not $off) .Gateways}}
+      <label for="gateway">{{.T "Pembayaran" "Payment"}}</label>
+      <select id="gateway" name="gateway" required{{if $off}} disabled{{end}}>
+        {{range .Gateways}}<option value="{{.}}" {{if eq . $.DefaultGateway}}selected{{end}}>{{if eq . "zeny"}}{{$.T "Zeny (lokal + kartu luar negeri)" "Zeny (local + international cards)"}}{{else}}{{$.T "Midtrans (Indonesia)" "Midtrans (Indonesia)"}}{{end}}</option>{{end}}
+      </select>
       {{end}}
       {{if $g.Account}}
       <label for="email">{{.T "Email akun Catat Saja" "Catat Saja account email"}}</label>

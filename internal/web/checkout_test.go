@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ardeman/project-dahlunas-go/internal/midtrans"
 	"github.com/ardeman/project-dahlunas-go/internal/payment"
 	"github.com/ardeman/project-dahlunas-go/internal/shop"
 )
@@ -68,21 +67,26 @@ type webGateway struct {
 	checkout  payment.Checkout
 	paid      bool
 	signature string
+	hosted    bool
 }
 
 func (g *webGateway) Create(_ context.Context, c payment.Checkout) (payment.Session, error) {
 	g.checkout = c
-	if c.Currency == "USD" {
-		return payment.Session{URL: "https://shop.lemonsqueezy.com/checkout/custom/test"}, nil
+	if g.hosted {
+		return payment.Session{URL: "https://pay.example/pl_test", ProviderID: "pl_test"}, nil
 	}
 	return payment.Session{Token: "browser-token"}, nil
 }
 func (g *webGateway) Notification(_ context.Context, b []byte, signature string) (payment.Status, error) {
 	g.signature = signature
 	if string(b) != "valid" {
-		return payment.Status{}, midtrans.ErrSignature
+		return payment.Status{}, payment.ErrSignature
 	}
-	return payment.Status{ID: g.checkout.ID, Amount: g.checkout.Amount, State: "settlement", Paid: g.paid, Currency: g.checkout.Currency, VariantID: g.checkout.VariantID, Proof: g.checkout.Proof, ProviderID: "56"}, nil
+	providerID := "56"
+	if g.hosted {
+		providerID = "pl_test"
+	}
+	return payment.Status{ID: g.checkout.ID, Amount: g.checkout.Amount, State: "settlement", Paid: g.paid, Currency: g.checkout.Currency, ProviderID: providerID}, nil
 }
 
 type webMail struct{ calls int }
@@ -216,23 +220,18 @@ func TestProjectCopyOnPages(t *testing.T) {
 	}
 }
 
-func TestInternationalCheckoutAndSignedWebhookRoute(t *testing.T) {
-	g, m := &webGateway{}, &webMail{}
-	p := shop.CobaLagi()[0]
-	p.Gateway = payment.LemonSqueezy
-	p.Currency = "USD"
-	p.Price = 599
-	p.VariantID = "34"
-	p.Slug = "international"
-	s := &shop.Service{Mailer: m, Store: &webStore{orders: map[string]shop.Order{}}, Gateways: map[string]payment.Gateway{payment.LemonSqueezy: g}, Products: []shop.Product{p}, BaseURL: "https://shop.example", SigningKey: func(uint16, uint8) (ed25519.PrivateKey, error) { return ed25519.NewKeyFromSeed(make([]byte, 32)), nil }}
-	h := Handler(Options{Shop: s})
+func TestZenyCheckoutAndSignedWebhookRoute(t *testing.T) {
+	g, m := &webGateway{hosted: true}, &webMail{}
+	mid := &webGateway{}
+	s := &shop.Service{Mailer: m, Store: &webStore{orders: map[string]shop.Order{}}, Gateways: map[string]payment.Gateway{payment.Midtrans: mid, payment.Zeny: g}, Products: shop.CobaLagi(), BaseURL: "https://shop.example", SigningKey: func(uint16, uint8) (ed25519.PrivateKey, error) { return ed25519.NewKeyFromSeed(make([]byte, 32)), nil }}
+	h := Handler(Options{Shop: s, ClientKey: "public-client"})
 	home := httptest.NewRecorder()
 	h.ServeHTTP(home, httptest.NewRequest("GET", "/", nil))
-	if !strings.Contains(home.Body.String(), "US$ 5.99") || !strings.Contains(home.Body.String(), "Lemon Squeezy") {
-		t.Fatal("missing USD product")
+	if !strings.Contains(home.Body.String(), "Zeny") || !strings.Contains(home.Body.String(), `name="gateway"`) {
+		t.Fatal("missing gateway choice")
 	}
 	cookie := home.Result().Cookies()[0]
-	values := url.Values{"csrf": {cookie.Value}, "accept": {"yes"}, "email": {"buyer@example.com"}, "product": {"international"}}
+	values := url.Values{"csrf": {cookie.Value}, "accept": {"yes"}, "email": {"buyer@example.com"}, "product": {"coba-lagi-1"}, "gateway": {payment.Zeny}}
 	r := httptest.NewRequest("POST", "https://shop.example/checkout", strings.NewReader(values.Encode()))
 	r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	r.AddCookie(cookie)
@@ -243,12 +242,11 @@ func TestInternationalCheckoutAndSignedWebhookRoute(t *testing.T) {
 	}
 	path := w.Header().Get("Location")
 	w = httptest.NewRecorder()
-	h.ServeHTTP(w, httptest.NewRequest("GET", path+"?status=paid", nil))
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "https://shop.lemonsqueezy.com/checkout/custom/test") || strings.Contains(w.Body.String(), "snap.js") || strings.Contains(w.Body.String(), "data-snap-token") || strings.Contains(w.Body.String(), g.checkout.Proof) || strings.Contains(w.Body.String(), "DL1.") {
-		t.Fatal("incorrect hosted checkout page")
+	h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "https://pay.example/pl_test") || strings.Contains(w.Body.String(), "snap.js") || strings.Contains(w.Body.String(), "DL1.") {
+		t.Fatal("incorrect hosted checkout page", w.Body.String())
 	}
-	// An invalid signature must not be retried as a delivery error.
-	r = httptest.NewRequest("POST", "/webhooks/lemonsqueezy", strings.NewReader("invalid"))
+	r = httptest.NewRequest("POST", "/webhooks/zeny", strings.NewReader("invalid"))
 	w = httptest.NewRecorder()
 	h.ServeHTTP(w, r)
 	if w.Code != 401 {
@@ -256,18 +254,19 @@ func TestInternationalCheckoutAndSignedWebhookRoute(t *testing.T) {
 	}
 	g.paid = true
 	for i := 0; i < 2; i++ {
-		r = httptest.NewRequest("POST", "/webhooks/lemonsqueezy", strings.NewReader("valid"))
-		r.Header.Set("X-Signature", "signed-payload")
+		r = httptest.NewRequest("POST", "/webhooks/zeny", strings.NewReader("valid"))
+		r.Header.Set("Webhook-Timestamp", "1")
+		r.Header.Set("Webhook-Signature", "signed-payload")
 		w = httptest.NewRecorder()
 		h.ServeHTTP(w, r)
-		if w.Code != 200 || g.signature != "signed-payload" {
-			t.Fatal("signature header not forwarded", w.Code)
+		if w.Code != 200 || g.signature != "1\tsigned-payload" {
+			t.Fatal("zeny signature not forwarded", w.Code, g.signature)
 		}
 	}
 	w = httptest.NewRecorder()
 	h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "DL1.") || !strings.Contains(w.Body.String(), "US$ 5.99") || m.calls != 1 {
-		t.Fatal("international order not fulfilled once")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "DL1.") || !strings.Contains(w.Body.String(), "Rp 5.000") || m.calls != 1 {
+		t.Fatal("zeny order not fulfilled once")
 	}
 }
 
@@ -293,7 +292,7 @@ func TestProjectCardsLeadToAmountChoice(t *testing.T) {
 	}
 	page := get("/projects/bedug?lang=en")
 	body := page.Body.String()
-	if page.Code != 200 || strings.Count(body, `class="amount"`) != 3 || strings.Count(body, "Pay via Midtrans") != 1 || strings.Contains(body, "Coba Lagi") || !strings.Contains(body, "All projects") || page.Header().Get("Set-Cookie") == "" {
+	if page.Code != 200 || strings.Count(body, `class="amount"`) != 3 || strings.Contains(body, "Coba Lagi") || !strings.Contains(body, "All projects") || page.Header().Get("Set-Cookie") == "" {
 		t.Fatal(page.Code, body)
 	}
 	if w := get("/projects/missing"); w.Code != 404 {

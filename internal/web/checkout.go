@@ -83,9 +83,13 @@ func registerShop(mux *http.ServeMux, config Options) {
 			return
 		}
 		product, email, accountToken := r.PostForm.Get("product"), strings.TrimSpace(r.PostForm.Get("email")), strings.TrimSpace(r.PostForm.Get("account_token"))
+		gateway := r.PostForm.Get("gateway")
+		if gateway == "" {
+			gateway = s.DefaultGateway(cookie.Value)
+		}
 		// Each rendered form has its own CSRF value, so it also identifies a
 		// resubmission. Check before the bot verifier, whose tokens work once.
-		if o, err := s.Submitted(r.Context(), cookie.Value, product, email, accountToken); err == nil {
+		if o, err := s.Submitted(r.Context(), cookie.Value, product, email, accountToken, gateway); err == nil {
 			http.Redirect(w, r, p.Href(o.Path()), http.StatusSeeOther)
 			return
 		} else if !errors.Is(err, shop.ErrNotFound) {
@@ -103,7 +107,7 @@ func registerShop(mux *http.ServeMux, config Options) {
 				return
 			}
 		}
-		o, err := s.CreateOnce(r.Context(), cookie.Value, product, email, accountToken, p.Lang)
+		o, err := s.CreateOnce(r.Context(), cookie.Value, product, email, accountToken, p.Lang, gateway)
 		if errors.Is(err, shop.ErrInput) {
 			fail(w, p, "Produk atau email tidak valid. Buka Plus dari Catat Saja jika itu yang dibeli.", "Invalid product or email. Open Plus from Catat Saja for that purchase.", 400)
 			return
@@ -120,12 +124,14 @@ func registerShop(mux *http.ServeMux, config Options) {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		p := newPage(r, config)
+		r.Body = http.MaxBytesReader(w, r.Body, 4096)
+		_ = r.ParseForm()
 		if !limiter.allow(time.Now()) {
 			w.Header().Set("Retry-After", "2")
 			fail(w, p, "Terlalu banyak permintaan. Coba lagi nanti.", "Too many requests. Try again shortly.", http.StatusTooManyRequests)
 			return
 		}
-		o, err := s.ChangePayment(r.Context(), r.PathValue("id"), r.PathValue("token"), p.Lang)
+		o, err := s.ChangePayment(r.Context(), r.PathValue("id"), r.PathValue("token"), r.PostFormValue("gateway"), p.Lang)
 		if errors.Is(err, shop.ErrNotFound) {
 			fail(w, p, "Halaman tidak ditemukan.", "Page not found.", http.StatusNotFound)
 			return
@@ -153,25 +159,37 @@ func registerShop(mux *http.ServeMux, config Options) {
 			fail(w, p, "Coba lagi nanti.", "Try again later.", 503)
 			return
 		}
+		var other []string
+		for _, name := range s.AvailableGateways() {
+			if name != o.Product.GatewayName() {
+				other = append(other, name)
+			}
+		}
 		render(w, p, "order.html", struct {
 			page
 			Order         shop.Order
 			Website, Poll string
 			Slow          bool
-		}{p, o, website(config, o), deliveryPoll(o, time.Now()), deliverySlow(o, time.Now())})
+			OtherGateways []string
+		}{p, o, website(config, o), deliveryPoll(o, time.Now()), deliverySlow(o, time.Now()), other})
 	})
-	for _, gateway := range []string{payment.Midtrans, payment.LemonSqueezy} {
+	for _, gateway := range []string{payment.Midtrans, payment.Zeny} {
 		if !s.HasGateway(gateway) {
 			continue
 		}
-		mux.HandleFunc("POST /webhooks/"+gateway, func(w http.ResponseWriter, r *http.Request) {
+		name := gateway
+		mux.HandleFunc("POST /webhooks/"+name, func(w http.ResponseWriter, r *http.Request) {
 			r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 			data, err := io.ReadAll(r.Body)
 			if err != nil {
 				http.Error(w, "Invalid notification", 400)
 				return
 			}
-			err = s.NotifyGateway(r.Context(), gateway, data, r.Header.Get("X-Signature"))
+			signature := r.Header.Get("X-Signature")
+			if name == payment.Zeny {
+				signature = r.Header.Get("Webhook-Timestamp") + "\t" + r.Header.Get("Webhook-Signature")
+			}
+			err = s.NotifyGateway(r.Context(), name, data, signature)
 			if errors.Is(err, payment.ErrIgnored) {
 				w.WriteHeader(200)
 				return
@@ -219,14 +237,24 @@ func checkoutForm(w http.ResponseWriter, r *http.Request, config Options, g shop
 	if accountEmail != "" {
 		p.accountToken = accountToken
 	}
+	var gateways []string
+	var defaultGateway string
+	if config.Shop != nil {
+		gateways = config.Shop.AvailableGateways()
+		if len(gateways) > 0 {
+			defaultGateway = config.Shop.DefaultGateway(token)
+		}
+	}
 	render(w, p, "project.html", struct {
 		page
-		CSRF         string
-		Group        shop.Group
-		Listing      bool
-		AccountToken string
-		AccountEmail string
-	}{p, token, g, len(config.groups()) > 1, accountToken, accountEmail})
+		CSRF           string
+		Group          shop.Group
+		Listing        bool
+		AccountToken   string
+		AccountEmail   string
+		Gateways       []string
+		DefaultGateway string
+	}{p, token, g, len(config.groups()) > 1, accountToken, accountEmail, gateways, defaultGateway})
 }
 
 // website is the project's home page; stored orders don't carry it.

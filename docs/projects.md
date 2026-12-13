@@ -78,11 +78,11 @@ The top level is a nonempty array of projects. Each project contains:
 Product slugs must be unique across the entire shop, at most 100 characters,
 using lowercase letters, digits and single separating hyphens. Product IDs are
 nonzero 16-bit app entitlement IDs; multiple support prices may use the same ID.
-Prices are integer minor units: whole rupiah for Midtrans/IDR (default), US cents
-for Lemon Squeezy/USD. Limits are 1–10,000,000 rupiah or 1–100,000 cents.
-Midtrans offers QRIS; Lemon Squeezy uses a hosted checkout and requires a numeric
-`variant_id`. Other gateway/currency pairs are rejected. The gateway's applicable
-limits still apply. See [Lemon Squeezy setup](lemonsqueezy.md).
+Prices are whole rupiah (IDR). Catalog products must use Midtrans/IDR (default);
+omit `gateway` and `currency` or set `midtrans` and `IDR`. Optional Zeny
+checkout is chosen on the shop form, not in the catalog. Prices are limited to
+1–10,000,000 rupiah; payment providers may set lower limits. See
+[Zeny setup](zeny.md) when enabling the second gateway.
 Unknown fields, missing translations, invalid IDs, duplicate projects/slugs,
 invalid prices, and files larger than 1 MiB prevent startup when sales are enabled.
 All configured signing keys are checked before checkout opens.

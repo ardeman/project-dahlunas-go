@@ -7,8 +7,8 @@ import (
 )
 
 const (
-	Midtrans     = "midtrans"
-	LemonSqueezy = "lemonsqueezy"
+	Midtrans = "midtrans"
+	Zeny     = "zeny"
 )
 
 var ErrSignature = errors.New("payment: invalid notification signature")
@@ -22,8 +22,9 @@ type Checkout struct {
 }
 
 type Session struct {
-	Token string `json:"token"`
-	URL   string `json:"url"`
+	Token      string `json:"token"`
+	URL        string `json:"url"`
+	ProviderID string `json:"providerId"`
 }
 
 type Status struct {

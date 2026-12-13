@@ -134,6 +134,9 @@ type Service struct {
 	BaseURL        string
 	SigningKey     func(uint16, uint8) (ed25519.PrivateKey, error)
 	Now            func() time.Time
+	// ABZenyPercent chooses Zeny for that share of checkout forms when both
+	// gateways are configured; 0 means always Midtrans.
+	ABZenyPercent int
 }
 
 // GatewayName and CurrencyCode preserve orders from the original IDR checkout.
@@ -262,6 +265,52 @@ func (s *Service) gateway(name string) payment.Gateway {
 }
 func (s *Service) HasGateway(name string) bool { return s.gateway(name) != nil }
 
+// AvailableGateways lists configured checkout gateways in stable order.
+func (s *Service) AvailableGateways() []string {
+	var result []string
+	if s.HasGateway(payment.Midtrans) {
+		result = append(result, payment.Midtrans)
+	}
+	if s.HasGateway(payment.Zeny) {
+		result = append(result, payment.Zeny)
+	}
+	return result
+}
+
+// DefaultGateway picks the gateway for a new checkout from the buyer's CSRF
+// value when both gateways are available.
+func (s *Service) DefaultGateway(key string) string {
+	gates := s.AvailableGateways()
+	if len(gates) == 1 {
+		return gates[0]
+	}
+	if len(gates) == 0 {
+		return payment.Midtrans
+	}
+	percent := s.ABZenyPercent
+	if percent <= 0 {
+		percent = 50
+	}
+	if percent > 100 {
+		percent = 100
+	}
+	sum := sha256.Sum256([]byte("dahlunas-ab\x00" + key))
+	if int(sum[0])%100 < percent {
+		return payment.Zeny
+	}
+	return payment.Midtrans
+}
+
+func (s *Service) normalizeGateway(name string) (string, error) {
+	if name == "" {
+		name = payment.Midtrans
+	}
+	if !s.HasGateway(name) || (name != payment.Midtrans && name != payment.Zeny) {
+		return "", ErrInput
+	}
+	return name, nil
+}
+
 func (s *Service) now() time.Time {
 	if s.Now != nil {
 		return s.Now().UTC()
@@ -284,16 +333,16 @@ const sessionWait = 20 * time.Second
 // submittedID derives the order ID for one attempt of one submitted form, so
 // sending the form again finds the same order. The key must be a secret only
 // the buyer's browser holds.
-func submittedID(key, slug, email, accountToken string, attempt int) string {
-	sum := sha256.Sum256([]byte(strings.Join([]string{"dahlunas-order", key, slug, email, accountToken, strconv.Itoa(attempt)}, "\x00")))
+func submittedID(key, slug, email, accountToken, gateway string, attempt int) string {
+	sum := sha256.Sum256([]byte(strings.Join([]string{"dahlunas-order", key, slug, email, accountToken, gateway, strconv.Itoa(attempt)}, "\x00")))
 	return hex.EncodeToString(sum[:16])
 }
 
 // submitted reports the order a form already created and, when it has none that
 // can still be used, the ID for its next order.
-func (s *Service) submitted(ctx context.Context, key, slug, email, accountToken string) (Order, string, error) {
+func (s *Service) submitted(ctx context.Context, key, slug, email, accountToken, gateway string) (Order, string, error) {
 	for attempt := 0; attempt < 8; attempt++ {
-		id := submittedID(key, slug, email, accountToken, attempt)
+		id := submittedID(key, slug, email, accountToken, gateway, attempt)
 		for wait := 0; ; wait++ {
 			o, err := s.Store.Get(ctx, id)
 			if errors.Is(err, ErrNotFound) {
@@ -324,8 +373,8 @@ func (s *Service) submitted(ctx context.Context, key, slug, email, accountToken 
 }
 
 // Submitted returns the usable order this form already created, or ErrNotFound.
-func (s *Service) Submitted(ctx context.Context, key, slug, email, accountToken string) (Order, error) {
-	o, next, err := s.submitted(ctx, key, slug, email, accountToken)
+func (s *Service) Submitted(ctx context.Context, key, slug, email, accountToken, gateway string) (Order, error) {
+	o, next, err := s.submitted(ctx, key, slug, email, accountToken, gateway)
 	if err == nil && next != "" {
 		return Order{}, ErrNotFound
 	}
@@ -333,25 +382,29 @@ func (s *Service) Submitted(ctx context.Context, key, slug, email, accountToken 
 }
 
 // CreateOnce creates at most one usable order for a submitted form.
-func (s *Service) CreateOnce(ctx context.Context, key, slug, email, accountToken, lang string) (Order, error) {
+func (s *Service) CreateOnce(ctx context.Context, key, slug, email, accountToken, lang, gateway string) (Order, error) {
 	if key == "" {
 		return Order{}, ErrInput
 	}
-	return s.once(ctx, key, slug, email, accountToken, func(id string) (Order, error) {
-		return s.create(ctx, id, slug, email, accountToken, lang)
+	gateway, err := s.normalizeGateway(gateway)
+	if err != nil {
+		return Order{}, err
+	}
+	return s.once(ctx, key, slug, email, accountToken, gateway, func(id string) (Order, error) {
+		return s.create(ctx, id, slug, email, accountToken, lang, gateway)
 	})
 }
 
 // once returns the usable order for these inputs, making it if there is none.
-func (s *Service) once(ctx context.Context, key, slug, email, accountToken string, create func(id string) (Order, error)) (Order, error) {
-	o, id, err := s.submitted(ctx, key, slug, email, accountToken)
+func (s *Service) once(ctx context.Context, key, slug, email, accountToken, gateway string, create func(id string) (Order, error)) (Order, error) {
+	o, id, err := s.submitted(ctx, key, slug, email, accountToken, gateway)
 	if err != nil || id == "" {
 		return o, err
 	}
 	o, err = create(id)
 	if errors.Is(err, errTaken) {
 		// Another submission of the same form won the race.
-		o, id, err = s.submitted(ctx, key, slug, email, accountToken)
+		o, id, err = s.submitted(ctx, key, slug, email, accountToken, gateway)
 		if err == nil && id != "" {
 			err = ErrRetry
 		}
@@ -367,10 +420,10 @@ func (s *Service) Create(ctx context.Context, slug, email, accountToken string) 
 	if err != nil {
 		return Order{}, err
 	}
-	return s.create(ctx, id, slug, email, accountToken, "")
+	return s.create(ctx, id, slug, email, accountToken, "", payment.Midtrans)
 }
 
-func (s *Service) create(ctx context.Context, id, slug, email, accountToken, lang string) (Order, error) {
+func (s *Service) create(ctx context.Context, id, slug, email, accountToken, lang, gatewayName string) (Order, error) {
 	var product Product
 	for _, p := range s.Products {
 		if p.Slug == slug && !p.Soon {
@@ -378,9 +431,17 @@ func (s *Service) create(ctx context.Context, id, slug, email, accountToken, lan
 			break
 		}
 	}
-	gateway := s.gateway(product.GatewayName())
+	gatewayName, err := s.normalizeGateway(gatewayName)
+	if err != nil {
+		return Order{}, err
+	}
+	gateway := s.gateway(gatewayName)
 	if product.Price <= 0 || gateway == nil {
 		return Order{}, ErrInput
+	}
+	product.Gateway = gatewayName
+	if product.Currency == "" {
+		product.Currency = "IDR"
 	}
 	accountUID := ""
 	if product.Account {
@@ -413,20 +474,13 @@ func (s *Service) open(ctx context.Context, id string, product Product, email, a
 	if err != nil {
 		return Order{}, err
 	}
-	proof := ""
-	if product.GatewayName() == payment.LemonSqueezy {
-		proof, err = randomHex(32)
-		if err != nil {
-			return Order{}, err
-		}
-	}
-	o := Order{PaymentProof: proof, ID: id, ViewToken: token, Email: email, Lang: lang, AccountUID: accountUID, Product: product, Created: s.now(), State: "pending"}
+	o := Order{ID: id, ViewToken: token, Email: email, Lang: lang, AccountUID: accountUID, Product: product, Created: s.now(), State: "pending"}
 	if err := s.Store.Create(ctx, o); errors.Is(err, ErrConflict) {
 		return Order{}, errTaken
 	} else if err != nil {
 		return Order{}, err
 	}
-	session, err := gateway.Create(ctx, payment.Checkout{Currency: product.CurrencyCode(), VariantID: product.VariantID, Proof: proof, ID: id, Email: email, Name: product.NameEN, Amount: product.Price, FinishURL: s.BaseURL + o.Path()})
+	session, err := gateway.Create(ctx, payment.Checkout{Currency: product.CurrencyCode(), ID: id, Email: email, Name: product.NameEN, Amount: product.Price, FinishURL: s.BaseURL + o.Path()})
 	if err != nil {
 		return Order{}, err
 	}
@@ -438,6 +492,7 @@ func (s *Service) open(ctx context.Context, id string, product Product, email, a
 		}
 		current.SnapToken = session.Token
 		current.CheckoutURL = session.URL
+		current.ProviderID = session.ProviderID
 		err = s.Store.Save(ctx, current)
 		if errors.Is(err, ErrConflict) {
 			continue
@@ -455,30 +510,69 @@ func (o Order) ended() bool {
 // CanChangePayment reports whether the buyer can swap the chosen method. Cards
 // are excluded: cancelling could void a charge that is being captured.
 func (o Order) CanChangePayment() bool {
-	return !o.Paid && o.State == "pending" && o.Product.GatewayName() == payment.Midtrans && o.Method != "" && o.Method != "credit_card"
+	if o.Paid || o.State != "pending" {
+		return false
+	}
+	switch o.Product.GatewayName() {
+	case payment.Midtrans:
+		return o.Method != "" && o.Method != "credit_card"
+	case payment.Zeny:
+		return true
+	default:
+		return false
+	}
+}
+
+func (o Order) gatewayCheckID() string {
+	if o.Product.GatewayName() == payment.Zeny && o.ProviderID != "" {
+		return o.ProviderID
+	}
+	return o.ID
 }
 
 // ChangePayment cancels a pending payment and opens a new order for the same
 // purchase. It returns the order itself when that turns out to be paid. Only
 // one usable replacement exists per order, however often this is called.
-func (s *Service) ChangePayment(ctx context.Context, id, token, lang string) (Order, error) {
+func (s *Service) ChangePayment(ctx context.Context, id, token, gateway, lang string) (Order, error) {
 	o, err := s.View(ctx, id, token)
 	if err != nil || o.Paid {
 		return o, err
 	}
-	name := o.Product.GatewayName()
-	gateway := s.gateway(name)
-	canceler, _ := gateway.(payment.Canceler)
-	checker, _ := gateway.(payment.Checker)
-	if o.CanChangePayment() && canceler != nil && checker != nil {
-		status, err := checker.Check(ctx, id)
+	current := o.Product.GatewayName()
+	target := current
+	if gateway != "" {
+		target, err = s.normalizeGateway(gateway)
+		if err != nil {
+			return Order{}, ErrInput
+		}
+	}
+	switchGateway := target != current && !o.Paid && o.State == "pending"
+	if switchGateway {
+		found := false
+		for _, name := range s.AvailableGateways() {
+			if name == target {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return Order{}, ErrInput
+		}
+	}
+	name := current
+	gw := s.gateway(name)
+	canceler, _ := gw.(payment.Canceler)
+	checker, _ := gw.(payment.Checker)
+	checkID := o.gatewayCheckID()
+	if (o.CanChangePayment() || switchGateway) && canceler != nil && checker != nil {
+		status, err := checker.Check(ctx, checkID)
 		if err != nil {
 			return Order{}, err
 		}
 		if status.State == "pending" && status.Method != "credit_card" {
 			// The check below decides, since a payment can win this race.
-			_ = canceler.Cancel(ctx, id)
-			if status, err = checker.Check(ctx, id); err != nil {
+			_ = canceler.Cancel(ctx, checkID)
+			if status, err = checker.Check(ctx, checkID); err != nil {
 				return Order{}, err
 			}
 		}
@@ -490,8 +584,7 @@ func (s *Service) ChangePayment(ctx context.Context, id, token, lang string) (Or
 			return Order{}, applied
 		}
 	}
-	// Only a payment known to be over may be replaced.
-	if name != payment.Midtrans || !o.ended() {
+	if !switchGateway && !o.ended() {
 		return Order{}, ErrInput
 	}
 	var product Product
@@ -501,7 +594,14 @@ func (s *Service) ChangePayment(ctx context.Context, id, token, lang string) (Or
 			break
 		}
 	}
-	if product.Price <= 0 || product.Account != o.Product.Account || product.GatewayName() != name {
+	if product.Price <= 0 || product.Account != o.Product.Account {
+		return Order{}, ErrInput
+	}
+	product.Gateway = target
+	if product.Currency == "" {
+		product.Currency = "IDR"
+	}
+	if s.gateway(target) == nil {
 		return Order{}, ErrInput
 	}
 	if product.Account {
@@ -512,7 +612,7 @@ func (s *Service) ChangePayment(ctx context.Context, id, token, lang string) (Or
 	} else if _, err := s.SigningKey(product.Project, product.KeyID); err != nil {
 		return Order{}, errors.New("shop: signing unavailable")
 	}
-	return s.once(ctx, o.ViewToken, "change", o.ID, "", func(next string) (Order, error) {
+	return s.once(ctx, o.ViewToken, "change", o.ID, "", target, func(next string) (Order, error) {
 		return s.open(ctx, next, product, o.Email, o.AccountUID, lang)
 	})
 }
@@ -563,8 +663,8 @@ func (s *Service) apply(ctx context.Context, name string, status payment.Status)
 		if name != o.Product.GatewayName() || currency != o.Product.CurrencyCode() || status.Amount != o.Product.Price {
 			return errors.New("shop: payment amount mismatch")
 		}
-		if name == payment.LemonSqueezy {
-			if len(o.PaymentProof) != 64 || subtle.ConstantTimeCompare([]byte(status.Proof), []byte(o.PaymentProof)) != 1 || status.VariantID != o.Product.VariantID || status.ProviderID == "" || (o.ProviderID != "" && o.ProviderID != status.ProviderID) {
+		if name == payment.Zeny {
+			if status.ProviderID == "" || (o.ProviderID != "" && o.ProviderID != status.ProviderID) {
 				return errors.New("shop: payment order mismatch")
 			}
 			o.ProviderID = status.ProviderID
@@ -777,7 +877,11 @@ func (s *Service) sweepPayments(ctx context.Context, report *SweepReport) error 
 			}
 			continue
 		}
-		status, err := checker.Check(ctx, o.ID)
+		checkID := o.ID
+		if name == payment.Zeny && o.ProviderID != "" {
+			checkID = o.ProviderID
+		}
+		status, err := checker.Check(ctx, checkID)
 		switch {
 		case errors.Is(err, payment.ErrNoTransaction):
 			if age >= paymentWindow {

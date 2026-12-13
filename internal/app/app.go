@@ -13,7 +13,6 @@ import (
 
 	"github.com/ardeman/project-dahlunas-go/internal/account"
 	"github.com/ardeman/project-dahlunas-go/internal/delivery"
-	"github.com/ardeman/project-dahlunas-go/internal/lemonsqueezy"
 	"github.com/ardeman/project-dahlunas-go/internal/midtrans"
 	"github.com/ardeman/project-dahlunas-go/internal/orderstore"
 	"github.com/ardeman/project-dahlunas-go/internal/payment"
@@ -21,6 +20,7 @@ import (
 	"github.com/ardeman/project-dahlunas-go/internal/turnstile"
 	"github.com/ardeman/project-dahlunas-go/internal/unlock"
 	"github.com/ardeman/project-dahlunas-go/internal/web"
+	"github.com/ardeman/project-dahlunas-go/internal/zeny"
 )
 
 func flag(name string) (bool, error) {
@@ -92,8 +92,9 @@ func Handler() (http.Handler, error) {
 	if needed[payment.Midtrans] {
 		required = append([]string{"MIDTRANS_SERVER_KEY", "MIDTRANS_CLIENT_KEY"}, required...)
 	}
-	if needed[payment.LemonSqueezy] {
-		required = append(required, "LEMONSQUEEZY_API_KEY", "LEMONSQUEEZY_WEBHOOK_SECRET", "LEMONSQUEEZY_STORE_ID")
+	zenyKey := strings.TrimSpace(os.Getenv("ZENY_API_SECRET_KEY"))
+	if needed[payment.Zeny] || zenyKey != "" {
+		required = append(required, "ZENY_API_SECRET_KEY", "ZENY_API_BASE_URL", "ZENY_WEBHOOK_SECRET")
 	}
 	for _, name := range required {
 		if strings.TrimSpace(os.Getenv(name)) == "" {
@@ -139,14 +140,23 @@ func Handler() (http.Handler, error) {
 	if os.Getenv("MIDTRANS_SERVER_KEY") != "" {
 		gateways[payment.Midtrans] = midtrans.New(os.Getenv("MIDTRANS_SERVER_KEY"), production)
 	}
-	if needed[payment.LemonSqueezy] || os.Getenv("LEMONSQUEEZY_API_KEY") != "" {
-		client, err := lemonsqueezy.New(os.Getenv("LEMONSQUEEZY_API_KEY"), os.Getenv("LEMONSQUEEZY_WEBHOOK_SECRET"), os.Getenv("LEMONSQUEEZY_STORE_ID"), production)
+	if needed[payment.Zeny] || zenyKey != "" {
+		client, err := zeny.New(zenyKey, os.Getenv("ZENY_API_BASE_URL"), os.Getenv("ZENY_WEBHOOK_SECRET"), production)
 		if err != nil {
 			return nil, err
 		}
-		gateways[payment.LemonSqueezy] = client
+		gateways[payment.Zeny] = client
 	}
 	service := &shop.Service{Store: store, Activations: store, Gateways: gateways, Mailer: delivery.New(os.Getenv("RESEND_API_KEY"), os.Getenv("RESEND_FROM"), config.Support), Products: products, BaseURL: base, SigningKey: unlock.KeyFromEnv}
+	if v := strings.TrimSpace(os.Getenv("CHECKOUT_AB_ZENY_PERCENT")); v != "" {
+		percent, err := strconv.Atoi(v)
+		if err != nil || percent < 0 || percent > 100 {
+			return nil, errors.New("CHECKOUT_AB_ZENY_PERCENT must be an integer from 0 to 100")
+		}
+		service.ABZenyPercent = percent
+	} else if gateways[payment.Zeny] != nil {
+		service.ABZenyPercent = 50
+	}
 	if needsAccount {
 		service.CheckoutSecret = os.Getenv("PLUS_CHECKOUT_SECRET")
 		service.Accounts = &account.Deliverer{URL: strings.TrimSpace(os.Getenv("CATATSAJA_DELIVER_URL")), Secret: os.Getenv("DAHLUNAS_DELIVERY_SECRET")}

@@ -158,8 +158,8 @@ func ParseCatalog(r io.Reader) ([]Product, error) {
 			if currency == "" && gateway == payment.Midtrans {
 				currency = "IDR"
 			}
-			if (gateway != payment.Midtrans && gateway != payment.LemonSqueezy) || (gateway == payment.Midtrans && (currency != "IDR" || p.VariantID != "")) || (gateway == payment.LemonSqueezy && (currency != "USD" || !numericID(p.VariantID) || p.Price > 100_000)) {
-				return nil, errors.New("catalog: require Midtrans/IDR or Lemon Squeezy/USD with numeric variant_id (USD limit 100000 cents)")
+			if gateway != payment.Midtrans || currency != "IDR" || p.VariantID != "" {
+				return nil, errors.New("catalog: products must use Midtrans/IDR")
 			}
 			slugs[p.Slug] = true
 			products = append(products, Product{Slug: p.Slug, NameID: p.Name.ID, NameEN: p.Name.EN, DescriptionID: p.Description.ID, DescriptionEN: p.Description.EN, Price: p.Price, Project: project.ID, Product: p.ID, KeyID: project.KeyID, Months: p.Months, Account: account, Soon: project.Soon, Delivery: copy, Gateway: gateway, Currency: currency, VariantID: p.VariantID, ProjectSlug: project.Slug, ProjectName: project.Name, Tagline: project.Tagline, Icon: project.Icon, ProjectImage: project.Image, About: project.About, Website: project.Website, Image: p.Image, Activation: project.Activation})
