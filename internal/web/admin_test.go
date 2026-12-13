@@ -56,16 +56,33 @@ func TestAdminRequiresSignInAndServesQueues(t *testing.T) {
 	w = httptest.NewRecorder()
 	h.ServeHTTP(w, req)
 	body := w.Body.String()
-	if w.Code != 200 || !strings.Contains(body, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa") || !strings.Contains(body, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb") || !strings.Contains(body, "noindex") {
-		t.Fatal(w.Code, body)
+	for _, want := range []string{
+		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "noindex",
+		"buyer@example.com", "Menunggu bayar", "Email tertunda", `id="queue-filter"`, "/static/admin.js",
+		`class="tally"`,
+	} {
+		if w.Code != 200 || !strings.Contains(body, want) {
+			t.Fatalf("missing %q\n%s", want, body)
+		}
+	}
+
+	req = httptest.NewRequest("GET", "/admin?lang=en", nil)
+	req.AddCookie(&http.Cookie{Name: csrfCookie, Value: session})
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Awaiting payment") || !strings.Contains(w.Body.String(), "Email waiting") {
+		t.Fatal(w.Body.String())
 	}
 
 	req = httptest.NewRequest("GET", "/admin/orders/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", nil)
 	req.AddCookie(&http.Cookie{Name: csrfCookie, Value: session})
 	w = httptest.NewRecorder()
 	h.ServeHTTP(w, req)
-	if w.Code != 200 || !strings.Contains(w.Body.String(), "buyer@example.com") || !strings.Contains(w.Body.String(), "DL1.TEST") {
-		t.Fatal(w.Body.String())
+	orderBody := w.Body.String()
+	for _, want := range []string{"buyer@example.com", "DL1.TEST", "Email tertunda", `data-copy="DL1.TEST"`, `class="track"`} {
+		if w.Code != 200 || !strings.Contains(orderBody, want) {
+			t.Fatalf("missing %q\n%s", want, orderBody)
+		}
 	}
 
 	req = httptest.NewRequest("POST", "/admin/logout", nil)

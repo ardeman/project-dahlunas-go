@@ -1,34 +1,48 @@
 <!doctype html>
 <html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>{{if not .Production}}Sandbox · {{end}}{{.T "Pesanan" "Order"}} · Dahlunas</title>
 <link rel="stylesheet" href="/static/shop.css"><link rel="icon" href="/static/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<script src="/static/admin.js" defer></script>
 </head>
-<body>{{template "header" .}}
+<body class="desk">{{template "header" .}}
 <main>
 <p class="back"><a href="{{.Href "/admin"}}">← {{.T "Admin" "Admin"}}</a></p>
 {{if .Order.Paid}}<p class="stamp" aria-hidden="true">Lunas</p>{{end}}
-<h1>{{.T "Pesanan" "Order"}}</h1>
-<ul class="lines" aria-label="{{.T "Rincian" "Details"}}">
-<li><span class="product">{{.T "ID" "ID"}}</span><span class="price nowrap">{{.Order.ID}}</span></li>
-<li><span class="product">{{.T "Produk" "Product"}}</span><span class="price nowrap">{{.T .Order.Product.NameID .Order.Product.NameEN}}</span></li>
-<li><span class="product">{{.T "Harga" "Price"}}</span><span class="price nowrap">{{.Order.Product.FormattedPrice}}</span></li>
-<li><span class="product">{{.T "Gateway" "Gateway"}}</span><span class="price nowrap">{{.Order.Product.GatewayName}}{{if .Order.Method}} · {{.Order.Method}}{{end}}</span></li>
-<li><span class="product">{{.T "Status" "Status"}}</span><span class="price nowrap">{{.Order.State}}{{if .Order.Paid}} · paid{{end}}</span></li>
-<li><span class="product">{{.T "Email pembeli" "Buyer email"}}</span><span class="price nowrap">{{.Order.Email}}</span></li>
-<li><span class="product">{{.T "Dibuat" "Created"}}</span><span class="price nowrap">{{.Order.Created.UTC.Format "2006-01-02 15:04"}} UTC</span></li>
-<li><span class="product">{{.T "Email terkirim" "Email sent"}}</span><span class="price nowrap">{{if .Order.EmailSent}}{{.T "ya" "yes"}}{{else}}{{.T "belum" "no"}}{{end}}</span></li>
+<p class="pill {{.Pill}}">{{.Label}}</p>
+<h1>{{.T .Order.Product.NameID .Order.Product.NameEN}}</h1>
+<p>{{.Next}}</p>
+
+<ol class="track" aria-label="{{.T "Jalan pesanan" "Order path"}}">
+<li class="on"><span>{{.T "Dibuat" "Created"}}</span><small>{{.Order.Created.UTC.Format "2006-01-02 15:04"}} UTC</small>{{if .Age}}<small>{{.Age}}</small>{{end}}</li>
+<li class="{{if .Order.Paid}}on{{else if .Order.AwaitingPayment}}now{{end}}"><span>{{.T "Bayar" "Paid"}}</span><small>{{if .Order.Paid}}{{.T "lunas" "paid"}}{{else}}{{.T "belum" "not yet"}}{{end}}{{if .Order.Method}} · {{.Order.Method}}{{end}}</small></li>
 {{if .Order.Product.Account}}
-<li><span class="product">{{.T "Akun" "Account"}}</span><span class="price nowrap">{{if .Order.AccountDone}}{{.T "aktif" "done"}}{{else}}{{.T "pending" "pending"}}{{end}}</span></li>
+<li class="{{if .Order.AccountDone}}on{{else if .Order.Paid}}now{{end}}"><span>Plus</span><small>{{if .Order.AccountDone}}{{.T "aktif" "on"}}{{else}}{{.T "belum" "not yet"}}{{end}}</small></li>
 {{end}}
-{{if .Order.ProviderID}}
-<li><span class="product">{{.T "Provider ID" "Provider ID"}}</span><span class="price nowrap">{{.Order.ProviderID}}</span></li>
+<li class="{{if .Order.EmailSent}}on{{else if .Order.Paid}}now{{end}}"><span>Email</span><small>{{if .Order.EmailSent}}{{.T "terkirim" "sent"}}{{else}}{{.T "belum" "not yet"}}{{end}}</small></li>
+</ol>
+
+<ul class="lines" aria-label="{{.T "Rincian" "Details"}}">
+<li><span class="product">{{.T "ID" "ID"}}</span><span class="copyline"><span class="mono">{{.Order.ID}}</span><button type="button" class="copy quiet" data-copy="{{.Order.ID}}" data-copied="{{.T "Tersalin" "Copied"}}" data-failed="{{.T "Gagal" "Failed"}}">{{.T "Salin" "Copy"}}</button></span></li>
+<li><span class="product">{{.T "Harga" "Price"}}</span><span class="price">{{.Order.Product.FormattedPrice}}</span></li>
+<li><span class="product">{{.T "Gateway" "Gateway"}}</span><span class="price">{{.Order.Product.GatewayName}}</span></li>
+<li><span class="product">{{.T "Status" "Status"}}</span><span class="price">{{if .Order.State}}{{.Order.State}}{{else}}—{{end}}</span></li>
+<li><span class="product">{{.T "Email pembeli" "Buyer email"}}</span><span class="copyline"><span>{{.Order.Email}}</span><button type="button" class="copy quiet" data-copy="{{.Order.Email}}" data-copied="{{.T "Tersalin" "Copied"}}" data-failed="{{.T "Gagal" "Failed"}}">{{.T "Salin" "Copy"}}</button></span></li>
+{{if .Order.Lang}}<li><span class="product">{{.T "Bahasa" "Language"}}</span><span class="price">{{.Order.Lang}}</span></li>{{end}}
+{{if .Order.Product.Account}}
+<li><span class="product">{{.T "Akun" "Account"}}</span><span class="price">{{if .Order.AccountDone}}{{.T "aktif" "done"}}{{else}}{{.T "pending" "pending"}}{{end}}</span></li>
+{{if .Order.AccountUID}}<li><span class="product">{{.T "UID akun" "Account UID"}}</span><span class="copyline"><span class="mono">{{.Order.AccountUID}}</span><button type="button" class="copy quiet" data-copy="{{.Order.AccountUID}}" data-copied="{{.T "Tersalin" "Copied"}}" data-failed="{{.T "Gagal" "Failed"}}">{{.T "Salin" "Copy"}}</button></span></li>{{end}}
 {{end}}
+{{if .Order.ProviderID}}<li><span class="product">{{.T "Provider ID" "Provider ID"}}</span><span class="copyline"><span class="mono">{{.Order.ProviderID}}</span><button type="button" class="copy quiet" data-copy="{{.Order.ProviderID}}" data-copied="{{.T "Tersalin" "Copied"}}" data-failed="{{.T "Gagal" "Failed"}}">{{.T "Salin" "Copy"}}</button></span></li>{{end}}
+{{if and (not .Order.EmailSent) (not .Order.EmailFirstAttempt.IsZero)}}<li><span class="product">{{.T "Percobaan email" "Email attempt"}}</span><span class="price">{{.Order.EmailFirstAttempt.UTC.Format "2006-01-02 15:04"}} UTC</span></li>{{end}}
 </ul>
+
 {{if and .Order.Paid (not .Order.Product.Account) .Order.Code}}
+<div class="code-block">
 <label for="code">{{.T "Kode" "Code"}}</label>
+<button type="button" class="copy quiet" data-copy="{{.Order.Code}}" data-copied="{{.T "Tersalin" "Copied"}}" data-failed="{{.T "Gagal" "Failed"}}">{{.T "Salin kode" "Copy code"}}</button>
 <textarea id="code" readonly rows="5" spellcheck="false">{{.Order.Code}}</textarea>
+</div>
 {{end}}
-{{if .Order.ViewToken}}
-<p class="muted"><a href="{{.Href .Order.Path}}">{{.T "Halaman pembeli" "Buyer page"}}</a></p>
-{{end}}
+{{if .Order.ViewToken}}<p><a href="{{.Href .Order.Path}}">{{.T "Halaman pembeli" "Buyer page"}}</a></p>{{end}}
+{{if and (not .Order.Paid) .Order.CheckoutURL}}<p><a href="{{.Order.CheckoutURL}}" rel="noreferrer">{{.T "Buka halaman bayar" "Open payment page"}}</a></p>{{end}}
 <p class="muted">{{.Email}}</p>
 </main>{{template "footer" .}}</body></html>

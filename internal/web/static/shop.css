@@ -843,3 +843,329 @@ main .prices li {
     text-align: center;
   }
 }
+
+/* Admin desk: same paper, wider, with counts and status marks. */
+body.desk header,
+body.desk main,
+body.desk footer {
+  max-width: 720px;
+}
+
+.desk-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.desk-bar h1 {
+  margin-bottom: 2px;
+}
+
+.desk-bar form {
+  margin: 4px 0 0;
+}
+
+.desk-bar .muted {
+  margin: 0;
+}
+
+.desk-note,
+.desk-clear {
+  margin: 18px 0 0;
+  padding: 12px 0;
+  border-top: 1px dashed var(--red);
+  border-bottom: 1px dashed var(--red);
+  font-weight: 650;
+}
+
+.desk .tally {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  border-top: 1px dashed var(--ink);
+}
+
+.desk .tally li {
+  margin: 0;
+}
+
+.desk .tally a {
+  display: block;
+  padding: 14px 0 16px;
+  border-bottom: 1px dashed var(--ink);
+  text-decoration: none;
+}
+
+.desk .tally li + li a {
+  padding-left: 16px;
+  border-left: 1px dashed var(--ink);
+}
+
+.desk .tally strong {
+  display: block;
+  font-size: 2.6rem;
+  font-weight: 800;
+  font-stretch: 70%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.desk .tally span {
+  display: block;
+  margin-top: 4px;
+  color: var(--grey);
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+.desk .tally a.hot strong,
+.desk .tally a:hover strong {
+  color: var(--red);
+}
+
+.desk .tally a:hover {
+  color: inherit;
+}
+
+.desk input[type="search"],
+.desk input[type="text"],
+.desk input:not([type]) {
+  width: 100%;
+  padding: 11px 12px;
+  font: inherit;
+  border: 1.5px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: inherit;
+}
+
+.desk .tickets {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  border-top: 1px dashed var(--ink);
+}
+
+.desk .tickets li {
+  margin: 0;
+}
+
+.desk a.ticket {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px dashed var(--ink);
+  text-decoration: none;
+}
+
+.desk a.ticket:hover {
+  color: inherit;
+}
+
+.desk a.ticket:hover strong {
+  color: var(--red);
+}
+
+.ticket-body {
+  min-width: 0;
+}
+
+.ticket-body strong,
+.ticket-body small {
+  display: block;
+}
+
+.ticket-body small {
+  color: var(--grey);
+  font-size: 0.8rem;
+}
+
+.ticket-body .mono {
+  font-size: 0.72rem;
+}
+
+.ticket-side small {
+  color: var(--grey);
+  font-size: 0.75rem;
+}
+
+.desk label[for="queue-filter"] {
+  margin-top: 22px;
+}
+
+.ticket-side {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.pill {
+  display: inline-block;
+  padding: 2px 8px 3px;
+  border: 1.5px solid var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.pill.stuck,
+.pill.now {
+  color: var(--red);
+  border-color: var(--red);
+}
+
+.pill.done {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.pill.ended {
+  color: var(--grey);
+  border-color: var(--grey);
+}
+
+.mono {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.desk h2 span {
+  color: var(--grey);
+  font-weight: 500;
+}
+
+.desk-form button {
+  margin-top: 12px;
+}
+
+.desk-tool {
+  margin-top: 40px;
+}
+
+.desk-tool summary {
+  cursor: pointer;
+  font-size: 1.05rem;
+  font-weight: 700;
+  font-stretch: 85%;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.desk-tool summary:hover {
+  color: var(--red);
+}
+
+.track {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 12px;
+  list-style: none;
+  margin: 8px 0 28px;
+  padding: 0;
+}
+
+.track li {
+  margin: 0;
+  padding-top: 8px;
+  border-top: 3px solid var(--grey);
+}
+
+.track li.on {
+  border-color: var(--ink);
+}
+
+.track li.now {
+  border-color: var(--red);
+}
+
+.track span,
+.track small {
+  display: block;
+}
+
+.track span {
+  font-weight: 700;
+}
+
+.track small {
+  margin-top: 2px;
+  color: var(--grey);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.desk .copyline {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 0;
+  text-align: right;
+}
+
+.desk button.copy {
+  padding: 2px 8px;
+  font-size: 0.7rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.desk button.copy.on {
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: none;
+}
+
+.code-block {
+  margin: 8px 0 20px;
+}
+
+.code-block .copy {
+  margin: 0 0 8px;
+}
+
+@media (max-width: 540px) {
+  .desk .tally {
+    grid-template-columns: 1fr;
+  }
+
+  .desk .tally li + li a {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .desk a.ticket {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .ticket-side {
+    align-items: flex-start;
+  }
+
+  .desk button.quiet,
+  .desk button.copy {
+    width: auto;
+  }
+
+  .desk .lines li:has(.copyline) {
+    flex-wrap: wrap;
+    row-gap: 6px;
+  }
+
+  .desk .copyline {
+    flex: 1 0 100%;
+    justify-content: space-between;
+  }
+}

@@ -3,9 +3,10 @@
 <link rel="stylesheet" href="/static/shop.css"><link rel="icon" href="/static/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
-<body>{{template "header" .}}
+<body class="desk">{{template "header" .}}
 <main>
 <h1>{{.T "Admin" "Admin"}}</h1>
+<p>{{.T "Lihat pesanan yang tertahan, salin kodenya, dan reset pindah aktivasi Bedug." "See stuck orders, copy their codes, and reset a Bedug activation's moves."}}</p>
 <p class="muted">{{.T "Masuk dengan Google. Hanya email yang diizinkan." "Sign in with Google. Allowlisted emails only."}}</p>
 <div id="g_id_onload" data-client_id="{{.ClientID}}" data-callback="onAdminGoogle" data-auto_prompt="false" data-ux_mode="popup"></div>
 <div class="g_id_signin" data-type="standard" data-theme="outline" data-text="signin_with" data-shape="rectangular"></div>

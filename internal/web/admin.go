@@ -72,15 +72,16 @@ func registerAdmin(mux *http.ServeMux, config Options) {
 		if !ok {
 			return
 		}
+		now := time.Now()
 		undelivered, _ := config.Shop.Store.Undelivered(r.Context())
 		unpaid, _ := config.Shop.Store.Unpaid(r.Context())
 		w.Header().Set("X-Robots-Tag", "noindex")
 		render(w, p, "admin_home.html", struct {
 			page
 			Email                 string
-			Undelivered, Unpaid   []shop.Order
+			Undelivered, Unpaid   []deskRow
 			Lookup, Reset, Notice string
-		}{p, email, undelivered, unpaid, r.URL.Query().Get("id"), r.URL.Query().Get("code"), r.URL.Query().Get("notice")})
+		}{p, email, presentQueue(p, undelivered, now), presentQueue(p, unpaid, now), r.URL.Query().Get("id"), r.URL.Query().Get("code"), r.URL.Query().Get("notice")})
 	})
 
 	mux.HandleFunc("GET /admin/orders/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -93,12 +94,14 @@ func registerAdmin(mux *http.ServeMux, config Options) {
 			fail(w, p, "Pesanan tidak ditemukan.", "Order not found.", http.StatusNotFound)
 			return
 		}
+		pill, label, next := deskState(p, o)
 		w.Header().Set("X-Robots-Tag", "noindex")
 		render(w, p, "admin_order.html", struct {
 			page
-			Email string
-			Order shop.Order
-		}{p, email, o})
+			Email                  string
+			Order                  shop.Order
+			Age, Pill, Label, Next string
+		}{p, email, o, deskAge(p, o.Created, time.Now()), pill, label, next})
 	})
 
 	mux.HandleFunc("GET /admin/lookup", func(w http.ResponseWriter, r *http.Request) {

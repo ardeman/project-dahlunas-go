@@ -36,9 +36,11 @@ afterwards.
 
 ## Pages
 
-- `/admin` — delivery-pending and awaiting-payment queues (same flags as the
-  delivery sweep), order-id lookup (32 hex), Bedug activation move reset.
-- `/admin/orders/{id}` — order detail (email, gateway, status, code when paid).
+- `/admin` — counts for the delivery-pending and awaiting-payment queues (same
+  flags as the delivery sweep), a filter across those rows, order-id lookup
+  (32 hex), and Bedug activation move reset.
+- `/admin/orders/{id}` — status, what happens next, a short timeline, and copy
+  buttons for the id, buyer email, and code when one was minted.
 
 There is no email search yet: order `created` / `email` live inside the Firestore
 JSON payload only. Queues and id lookup are enough for support; indexed fields

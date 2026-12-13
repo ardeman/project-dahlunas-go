@@ -1,54 +1,78 @@
 <!doctype html>
 <html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>{{if not .Production}}Sandbox · {{end}}{{.T "Admin" "Admin"}} · Dahlunas</title>
 <link rel="stylesheet" href="/static/shop.css"><link rel="icon" href="/static/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<script src="/static/admin.js" defer></script>
 </head>
-<body>{{template "header" .}}
+<body class="desk">{{template "header" .}}
 <main>
+<div class="desk-bar">
+<div>
 <h1>{{.T "Admin" "Admin"}}</h1>
 <p class="muted">{{.Email}}</p>
-<form method="post" action="{{.Href "/admin/logout"}}" style="margin-bottom:1.5rem"><button type="submit">{{.T "Keluar" "Sign out"}}</button></form>
+</div>
+<form method="post" action="{{.Href "/admin/logout"}}"><button class="quiet" type="submit">{{.T "Keluar" "Sign out"}}</button></form>
+</div>
+<p class="muted">{{.T "Antrian yang sama dengan sapuan pengiriman." "The same queues as the delivery sweep."}}</p>
 
-{{if eq .Notice "reset"}}<p role="status">{{.T "Batas pindah aktivasi direset." "Activation move limit reset."}}</p>{{else if eq .Notice "missing"}}<p role="status">{{.T "Rekaman aktivasi tidak ditemukan." "Activation record not found."}}</p>{{else if eq .Notice "invalid"}}<p role="status">{{.T "ID kode tidak valid." "Invalid code id."}}</p>{{end}}
+{{if eq .Notice "reset"}}<p class="desk-note" role="status">{{.T "Batas pindah aktivasi direset." "Activation move limit reset."}} <span class="mono">{{.Reset}}</span></p>{{else if eq .Notice "missing"}}<p class="desk-note" role="status">{{.T "Rekaman aktivasi tidak ditemukan." "Activation record not found."}} <span class="mono">{{.Reset}}</span></p>{{else if eq .Notice "invalid"}}<p class="desk-note" role="status">{{.T "ID kode tidak valid." "Invalid code id."}}</p>{{end}}
+
+<ul class="tally">
+<li><a href="#pending"{{if .Undelivered}} class="hot"{{end}}><strong>{{len .Undelivered}}</strong><span>{{.T "Pengiriman tertunda" "Delivery pending"}}</span></a></li>
+<li><a href="#unpaid"{{if .Unpaid}} class="hot"{{end}}><strong>{{len .Unpaid}}</strong><span>{{.T "Menunggu bayar" "Awaiting payment"}}</span></a></li>
+</ul>
+{{if and (not .Undelivered) (not .Unpaid)}}<p class="desk-clear">{{.T "Antrian kosong." "Queues are clear."}}</p>{{end}}
+
+{{if or .Undelivered .Unpaid}}
+<label for="queue-filter">{{.T "Saring antrian" "Filter queues"}}</label>
+<input id="queue-filter" type="search" placeholder="{{.T "ID, email, produk, atau gateway" "ID, email, product, or gateway"}}" autocomplete="off" spellcheck="false">
+<p id="queue-empty" class="muted" hidden>{{.T "Tidak ada yang cocok." "Nothing matches."}}</p>
+{{end}}
+
+<section id="pending" data-queue>
+<h2>{{.T "Pengiriman tertunda" "Delivery pending"}} <span data-total="{{len .Undelivered}}">{{len .Undelivered}}</span></h2>
+{{if .Undelivered}}
+<ul class="tickets" aria-label="{{.T "Pengiriman tertunda" "Delivery pending"}}">
+{{range .Undelivered}}
+<li><a class="ticket" href="{{$.Href (printf "/admin/orders/%s" .ID)}}" data-q="{{.ID}} {{.Email}} {{$.T .Product.NameID .Product.NameEN}} {{.Product.GatewayName}} {{.Label}}">
+<span class="ticket-body"><strong>{{$.T .Product.NameID .Product.NameEN}}</strong><small>{{.Email}}</small><small class="mono">{{.ID}} · {{.Age}}</small></span>
+<span class="ticket-side"><span class="pill {{.Pill}}">{{.Label}}</span><span class="price">{{.Product.FormattedPrice}}</span></span>
+</a></li>
+{{end}}
+</ul>
+{{else}}<p class="muted">{{.T "Tidak ada." "None."}}</p>{{end}}
+</section>
+
+<section id="unpaid" data-queue>
+<h2>{{.T "Menunggu pembayaran" "Awaiting payment"}} <span data-total="{{len .Unpaid}}">{{len .Unpaid}}</span></h2>
+{{if .Unpaid}}
+<ul class="tickets" aria-label="{{.T "Menunggu pembayaran" "Awaiting payment"}}">
+{{range .Unpaid}}
+<li><a class="ticket" href="{{$.Href (printf "/admin/orders/%s" .ID)}}" data-q="{{.ID}} {{.Email}} {{$.T .Product.NameID .Product.NameEN}} {{.Product.GatewayName}} {{.Label}}">
+<span class="ticket-body"><strong>{{$.T .Product.NameID .Product.NameEN}}</strong><small>{{.Email}}</small><small class="mono">{{.ID}} · {{.Age}}</small></span>
+<span class="ticket-side"><span class="pill {{.Pill}}">{{.Label}}</span><span class="price">{{.Product.FormattedPrice}}</span><small>{{.Product.GatewayName}}</small></span>
+</a></li>
+{{end}}
+</ul>
+{{else}}<p class="muted">{{.T "Tidak ada." "None."}}</p>{{end}}
+</section>
 
 <section>
-<h2>{{.T "Cari pesanan" "Find order"}}</h2>
-<form method="get" action="/admin/lookup">
+<h2>{{.T "Cari pesanan" "Find an order"}}</h2>
+<form class="desk-form" method="get" action="/admin/lookup">
 {{if .KeepLang}}<input type="hidden" name="lang" value="{{.Lang}}">{{end}}
 <label for="order-id">{{.T "ID pesanan" "Order id"}}</label>
-<input id="order-id" name="id" value="{{.Lookup}}" required pattern="[a-f0-9]{32}" maxlength="32" spellcheck="false" autocomplete="off">
+<input id="order-id" name="id" value="{{.Lookup}}" required pattern="[a-f0-9]{32}" maxlength="32" spellcheck="false" autocomplete="off" autocapitalize="off">
 <button type="submit">{{.T "Buka" "Open"}}</button>
 </form>
 </section>
 
-<section>
-<h2>{{.T "Pengiriman tertunda" "Delivery pending"}}</h2>
-{{if .Undelivered}}
-<ul class="lines" aria-label="{{.T "Pengiriman tertunda" "Delivery pending"}}">
-{{range .Undelivered}}
-<li><span class="product"><a href="{{$.Href (printf "/admin/orders/%s" .ID)}}">{{.ID}}</a> · {{$.T .Product.NameID .Product.NameEN}}</span><span class="price nowrap">{{if .EmailSent}}{{$.T "email ok" "email ok"}}{{else}}{{$.T "email…" "email…"}}{{end}}</span></li>
-{{end}}
-</ul>
-{{else}}<p class="muted">{{.T "Tidak ada." "None."}}</p>{{end}}
-</section>
-
-<section>
-<h2>{{.T "Menunggu pembayaran" "Awaiting payment"}}</h2>
-{{if .Unpaid}}
-<ul class="lines" aria-label="{{.T "Menunggu pembayaran" "Awaiting payment"}}">
-{{range .Unpaid}}
-<li><span class="product"><a href="{{$.Href (printf "/admin/orders/%s" .ID)}}">{{.ID}}</a> · {{$.T .Product.NameID .Product.NameEN}}</span><span class="price nowrap">{{.Product.GatewayName}}</span></li>
-{{end}}
-</ul>
-{{else}}<p class="muted">{{.T "Tidak ada." "None."}}</p>{{end}}
-</section>
-
-<section>
-<h2>{{.T "Reset aktivasi Bedug" "Reset Bedug activation"}}</h2>
-<p class="muted">{{.T "Mengosongkan hitungan pindah (maks. 3) untuk ID kode 32 hex." "Clears the move counter (max 3) for a 32-hex code id."}}</p>
-<form method="post" action="{{.Href "/admin/activations/reset"}}">
+<details class="desk-tool"{{if .Notice}} open{{end}}>
+<summary>{{.T "Reset aktivasi Bedug" "Reset Bedug activation"}}</summary>
+<p class="muted">{{.T "Mengosongkan hitungan pindah (maks. 3) untuk ID kode 32 hex. Perangkat yang sekarang tetap terikat." "Clears the move counter (max 3) for a 32-hex code id. The current device stays bound."}}</p>
+<form class="desk-form" method="post" action="{{.Href "/admin/activations/reset"}}">
 <label for="code-id">{{.T "ID kode" "Code id"}}</label>
-<input id="code-id" name="code_id" value="{{.Reset}}" required pattern="[a-f0-9]{32}" maxlength="32" spellcheck="false" autocomplete="off">
+<input id="code-id" name="code_id" value="{{.Reset}}" required pattern="[a-f0-9]{32}" maxlength="32" spellcheck="false" autocomplete="off" autocapitalize="off">
 <button type="submit">{{.T "Reset pindah" "Reset moves"}}</button>
 </form>
-</section>
+</details>
 </main>{{template "footer" .}}</body></html>
