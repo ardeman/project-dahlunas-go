@@ -32,6 +32,8 @@ A change is done only when the **Checks** command in `README.md` passes. If you 
 
 Record architectural choices here as one line each: date, decision, reason.
 
+- 2026-12-13: Admin transaction history reads existing Firestore order payloads and filters in memory so older orders appear without a migration; add indexed fields when collection scans become too costly.
+
 - 2026-11-24: Purchase emails use one language, the shop language at checkout, stored on the order so a retry sends the same body; older orders without it stay bilingual.
 
 - 2026-11-24: The order stores the payment type Midtrans reports, since Snap reports no method choice to the page, which then offers "Change payment method", which cancels at Midtrans, confirms the authoritative status, and only then opens a replacement order (Midtrans never accepts a used order ID again). A payment that wins the race is kept. Cards are excluded, because cancelling could void a charge being captured. Snap reports no height either, so payment covers the screen instead of sitting in a frame that either leaves a gap or scrolls inside the page.
