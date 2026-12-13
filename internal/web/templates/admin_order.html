@@ -5,7 +5,7 @@
 </head>
 <body class="desk">{{template "header" .}}
 <main>
-<p class="back"><a href="{{.Href "/admin"}}">← {{.T "Admin" "Admin"}}</a></p>
+{{template "admin-nav" .}}
 {{if .Order.Paid}}<p class="stamp" aria-hidden="true">Lunas</p>{{end}}
 <p class="pill {{.Pill}}">{{.Label}}</p>
 <h1>{{.T .Order.Product.NameID .Order.Product.NameEN}}</h1>

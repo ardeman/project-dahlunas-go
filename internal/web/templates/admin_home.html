@@ -5,6 +5,7 @@
 </head>
 <body class="desk">{{template "header" .}}
 <main>
+{{template "admin-nav" .}}
 <div class="desk-bar">
 <div>
 <h1>{{.T "Admin" "Admin"}}</h1>
@@ -13,8 +14,6 @@
 <form method="post" action="{{.Href "/admin/logout"}}"><button class="quiet" type="submit">{{.T "Keluar" "Sign out"}}</button></form>
 </div>
 <p class="muted">{{.T "Antrian yang sama dengan sapuan pengiriman." "The same queues as the delivery sweep."}}</p>
-
-{{if eq .Notice "reset"}}<p class="desk-note" role="status">{{.T "Batas pindah aktivasi direset." "Activation move limit reset."}} <span class="mono">{{.Reset}}</span></p>{{else if eq .Notice "missing"}}<p class="desk-note" role="status">{{.T "Rekaman aktivasi tidak ditemukan." "Activation record not found."}} <span class="mono">{{.Reset}}</span></p>{{else if eq .Notice "invalid"}}<p class="desk-note" role="status">{{.T "ID kode tidak valid." "Invalid code id."}}</p>{{end}}
 
 <ul class="tally">
 <li><a href="#pending"{{if .Undelivered}} class="hot"{{end}}><strong>{{len .Undelivered}}</strong><span>{{.T "Pengiriman tertunda" "Delivery pending"}}</span></a></li>
@@ -66,13 +65,4 @@
 </form>
 </section>
 
-<details class="desk-tool"{{if .Notice}} open{{end}}>
-<summary>{{.T "Reset aktivasi Bedug" "Reset Bedug activation"}}</summary>
-<p class="muted">{{.T "Mengosongkan hitungan pindah (maks. 3) untuk ID kode 32 hex. Perangkat yang sekarang tetap terikat." "Clears the move counter (max 3) for a 32-hex code id. The current device stays bound."}}</p>
-<form class="desk-form" method="post" action="{{.Href "/admin/activations/reset"}}">
-<label for="code-id">{{.T "ID kode" "Code id"}}</label>
-<input id="code-id" name="code_id" value="{{.Reset}}" required pattern="[a-f0-9]{32}" maxlength="32" spellcheck="false" autocomplete="off" autocapitalize="off">
-<button type="submit">{{.T "Reset pindah" "Reset moves"}}</button>
-</form>
-</details>
 </main>{{template "footer" .}}</body></html>

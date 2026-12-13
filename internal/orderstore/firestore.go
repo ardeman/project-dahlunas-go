@@ -289,3 +289,52 @@ func (f *Firestore) SaveActivation(ctx context.Context, a shop.ActivationRecord)
 	_, err := f.activation(ctx, http.MethodPatch, a.CodeID, "?currentDocument.updateTime="+url.QueryEscape(a.Revision), &a)
 	return err
 }
+
+// Orders lists order records, including those written before the sweep flags.
+func (f *Firestore) Orders(ctx context.Context) ([]shop.Order, error) {
+	query := url.Values{"pageSize": {"100"}, "mask.fieldPaths": {"payload"}}
+	var orders []shop.Order
+	for {
+		batch, next, err := f.orderPage(ctx, query)
+		if err != nil {
+			return nil, err
+		}
+		orders = append(orders, batch...)
+		if next == "" {
+			return orders, nil
+		}
+		if next == query.Get("pageToken") {
+			return nil, errors.New("store: repeated page token")
+		}
+		query.Set("pageToken", next)
+	}
+}
+
+func (f *Firestore) orderPage(ctx context.Context, query url.Values) ([]shop.Order, string, error) {
+	r, err := http.NewRequestWithContext(ctx, http.MethodGet, f.documents+"/"+f.collection+"?"+query.Encode(), nil)
+	if err != nil {
+		return nil, "", err
+	}
+	resp, err := f.do(ctx, r)
+	if err != nil {
+		return nil, "", err
+	}
+	defer resp.Body.Close()
+	var result struct {
+		Documents     []document
+		NextPageToken string
+	}
+	if resp.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(resp.Body, 128<<20)).Decode(&result) != nil {
+		return nil, "", errors.New("store: could not list orders")
+	}
+	orders := make([]shop.Order, 0, len(result.Documents))
+	for _, d := range result.Documents {
+		_, id, _ := strings.Cut(d.Name, "/"+f.collection+"/")
+		o, err := decode(d, id)
+		if err != nil {
+			return nil, "", err
+		}
+		orders = append(orders, o)
+	}
+	return orders, result.NextPageToken, nil
+}

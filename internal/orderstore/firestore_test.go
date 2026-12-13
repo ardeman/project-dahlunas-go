@@ -221,3 +221,30 @@ func TestActivationsUseOwnCollectionAndConditions(t *testing.T) {
 		t.Fatal("stale save", err)
 	}
 }
+
+func TestOrdersReadsAllPages(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/orders-sandbox" || r.URL.Query().Get("mask.fieldPaths") != "payload" {
+			t.Errorf("unexpected list request: %s %s", r.Method, r.URL)
+		}
+		id, next := "first", "second-page"
+		if r.URL.Query().Get("pageToken") == next {
+			id, next = "second", ""
+		}
+		payload, _ := json.Marshal(shop.Order{ID: id, Paid: true})
+		valueJSON := string(payload)
+		doc := document{
+			Name:       "projects/test/databases/(default)/documents/orders-sandbox/" + id,
+			UpdateTime: "2026-12-01T00:00:00Z",
+			Fields:     map[string]value{"payload": {String: &valueJSON}},
+		}
+		json.NewEncoder(w).Encode(map[string]any{"documents": []document{doc}, "nextPageToken": next})
+	}))
+	defer server.Close()
+
+	f := &Firestore{documents: server.URL, collection: "orders-sandbox", emulator: true, client: server.Client()}
+	orders, err := f.Orders(context.Background())
+	if err != nil || len(orders) != 2 || orders[0].ID != "first" || orders[1].ID != "second" || !orders[1].Paid {
+		t.Fatalf("unexpected history: %v, %v", orders, err)
+	}
+}

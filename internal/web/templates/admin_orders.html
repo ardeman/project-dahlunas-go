@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>{{if not .Production}}Sandbox · {{end}}{{.T "Admin" "Admin"}} · Dahlunas</title>
+<link rel="stylesheet" href="/static/shop.css"><link rel="icon" href="/static/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<script src="/static/admin.js" defer></script>
+</head>
+<body class="desk">{{template "header" .}}
+<main>
+{{template "admin-nav" .}}
+<h1>{{.T "Transaksi" "Transactions"}}</h1>
+<form class="desk-form" method="get" action="/admin/orders">
+{{if .KeepLang}}<input type="hidden" name="lang" value="{{.Lang}}">{{end}}
+<label for="from">{{.T "Dari tanggal" "From date"}} (WIB)</label>
+<input type="date" id="from" name="from" value="{{.From}}">
+<label for="to">{{.T "Sampai tanggal" "To date"}} (WIB)</label>
+<input type="date" id="to" name="to" value="{{.To}}">
+<label for="status">Status</label>
+<select id="status" name="status">
+<option value="">{{.T "Semua status" "All statuses"}}</option>
+<option value="paid"{{if eq .Status "paid"}} selected{{end}}>{{.T "Lunas" "Paid"}}</option>
+<option value="pending"{{if eq .Status "pending"}} selected{{end}}>{{.T "Menunggu pembayaran" "Awaiting payment"}}</option>
+<option value="closed"{{if eq .Status "closed"}} selected{{end}}>{{.T "Ditutup tanpa pembayaran" "Closed without payment"}}</option>
+</select>
+<label for="project">{{.T "Proyek" "Project"}}</label>
+<select id="project" name="project">
+<option value="">{{.T "Semua proyek" "All projects"}}</option>
+{{range $id, $name := .Projects}}<option value="{{$id}}"{{if eq $.Project $id}} selected{{end}}>{{$name}}</option>{{end}}
+</select>
+<button type="submit">{{.T "Saring" "Filter"}}</button>
+</form>
+{{if .Rows}}
+<ul class="tickets">
+{{range .Rows}}
+<li><a class="ticket" href="{{$.Href (printf "/admin/orders/%s" .ID)}}">
+<span class="ticket-body"><strong>{{$.T .Product.NameID .Product.NameEN}}</strong><small>{{.Email}}</small><small class="mono">{{.Date}} WIB · {{.ID}}</small></span>
+<span class="ticket-side"><span class="pill {{.Pill}}">{{.Label}}</span><span class="price">{{.Product.FormattedPrice}}</span></span>
+</a></li>
+{{end}}
+</ul>
+<nav class="desk-nav" aria-label="{{.T "Halaman transaksi" "Transaction pages"}}">
+{{if .Prev}}<a href="{{.Prev}}">{{.T "Sebelumnya" "Previous"}}</a>{{end}}
+{{if .Next}}<a href="{{.Next}}">{{.T "Berikutnya" "Next"}}</a>{{end}}
+</nav>
+{{else}}<p>{{.T "Tidak ada transaksi yang cocok." "No matching transactions."}}</p>{{end}}
+</main>{{template "footer" .}}</body></html>

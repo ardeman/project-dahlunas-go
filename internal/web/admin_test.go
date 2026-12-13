@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -17,7 +18,7 @@ func TestAdminRequiresSignInAndServesQueues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store := &webStore{orders: map[string]shop.Order{
+	store := &adminTestStore{&webStore{orders: map[string]shop.Order{
 		"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": {
 			ID: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", Email: "buyer@example.com", State: "pending",
 			Product: shop.Product{Slug: "coba-lagi-1", NameID: "Dukungan", NameEN: "Support", Price: 5000},
@@ -28,7 +29,12 @@ func TestAdminRequiresSignInAndServesQueues(t *testing.T) {
 			Product: shop.Product{Slug: "coba-lagi-1", NameID: "Dukungan", NameEN: "Support", Price: 5000},
 			Code:    "DL1.TEST", Created: time.Date(2026, 12, 2, 0, 0, 0, 0, time.UTC),
 		},
-	}}
+		"cccccccccccccccccccccccccccccccc": {
+			ID: "cccccccccccccccccccccccccccccccc", Paid: true, EmailSent: true,
+			Product: shop.Product{NameEN: "Completed order"},
+			Created: time.Date(2026, 12, 2, 18, 0, 0, 0, time.UTC),
+		},
+	}}}
 	s := &shop.Service{
 		Store: store, Gateways: map[string]payment.Gateway{payment.Midtrans: &webGateway{}},
 		Products: shop.CobaLagi(), BaseURL: "https://shop.example",
@@ -83,6 +89,30 @@ func TestAdminRequiresSignInAndServesQueues(t *testing.T) {
 		if w.Code != 200 || !strings.Contains(orderBody, want) {
 			t.Fatalf("missing %q\n%s", want, orderBody)
 		}
+	}
+
+	for _, path := range []string{"/admin/orders", "/admin/activations"} {
+		w = httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", path, nil))
+		if w.Code != http.StatusSeeOther {
+			t.Fatalf("%s without session: %d", path, w.Code)
+		}
+	}
+	req = httptest.NewRequest("GET", "/admin/orders?lang=en&from=2026-12-03&to=2026-12-03&status=paid&project=0", nil)
+	req.AddCookie(&http.Cookie{Name: csrfCookie, Value: session})
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	if w.Code != 200 || w.Header().Get("Cache-Control") != "no-store" ||
+		!strings.Contains(w.Body.String(), "/admin/orders/cccccccccccccccccccccccccccccccc?lang=en") ||
+		strings.Contains(w.Body.String(), "buyer@example.com") {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	req = httptest.NewRequest("GET", "/admin/activations?notice=reset&lang=en", nil)
+	req.AddCookie(&http.Cookie{Name: csrfCookie, Value: session})
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "Activation move limit reset.") {
+		t.Fatal(w.Code, w.Body.String())
 	}
 
 	req = httptest.NewRequest("POST", "/admin/logout", nil)
@@ -140,4 +170,14 @@ func TestAdminAbsentWithoutConfig(t *testing.T) {
 	if w.Code != 404 {
 		t.Fatal(w.Code, w.Body.String())
 	}
+}
+
+type adminTestStore struct{ *webStore }
+
+func (s *adminTestStore) Orders(context.Context) ([]shop.Order, error) {
+	var orders []shop.Order
+	for _, order := range s.orders {
+		orders = append(orders, order)
+	}
+	return orders, nil
 }

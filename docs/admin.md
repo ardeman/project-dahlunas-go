@@ -38,13 +38,16 @@ afterwards.
 
 - `/admin` — counts for the delivery-pending and awaiting-payment queues (same
   flags as the delivery sweep), a filter across those rows, order-id lookup
-  (32 hex), and Bedug activation move reset.
+  (32 hex).
+- `/admin/orders` — order history, newest first, with filters for creation date
+  (WIB), payment status, and project. Each page shows up to 25 orders.
+- `/admin/activations` — Bedug activation move reset.
 - `/admin/orders/{id}` — status, what happens next, a short timeline, and copy
   buttons for the id, buyer email, and code when one was minted.
 
-There is no email search yet: order `created` / `email` live inside the Firestore
-JSON payload only. Queues and id lookup are enough for support; indexed fields
-can come later.
+History reads the existing order payloads, including legacy orders, and filters
+them in memory. Each history request scans the collection, so use indexed fields
+if order volume grows. Email search across all orders is not available.
 
 ## Activation reset
 

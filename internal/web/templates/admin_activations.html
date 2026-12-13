@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="{{.Lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>{{if not .Production}}Sandbox · {{end}}{{.T "Admin" "Admin"}} · Dahlunas</title>
+<link rel="stylesheet" href="/static/shop.css"><link rel="icon" href="/static/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<script src="/static/admin.js" defer></script>
+</head>
+<body class="desk">{{template "header" .}}
+<main>
+{{template "admin-nav" .}}
+<h1>{{.T "Aktivasi Bedug" "Bedug activation"}}</h1>
+{{if eq .Notice "reset"}}<p class="desk-note" role="status">{{.T "Batas pindah aktivasi direset." "Activation move limit reset."}} <span class="mono">{{.Reset}}</span></p>{{else if eq .Notice "missing"}}<p class="desk-note" role="status">{{.T "Rekaman aktivasi tidak ditemukan." "Activation record not found."}} <span class="mono">{{.Reset}}</span></p>{{else if eq .Notice "invalid"}}<p class="desk-note" role="status">{{.T "ID kode tidak valid." "Invalid code id."}}</p>{{end}}
+
+<p class="muted">{{.T "Mengosongkan hitungan pindah (maks. 3) untuk ID kode 32 hex. Perangkat yang sekarang tetap terikat." "Clears the move counter (max 3) for a 32-hex code id. The current device stays bound."}}</p>
+<form class="desk-form" method="post" action="{{.Href "/admin/activations/reset"}}">
+<label for="code-id">{{.T "ID kode" "Code id"}}</label>
+<input id="code-id" name="code_id" value="{{.Reset}}" required pattern="[a-f0-9]{32}" maxlength="32" spellcheck="false" autocomplete="off" autocapitalize="off">
+<button type="submit">{{.T "Reset pindah" "Reset moves"}}</button>
+</form>
+</main>{{template "footer" .}}</body></html>

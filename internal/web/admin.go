@@ -78,10 +78,10 @@ func registerAdmin(mux *http.ServeMux, config Options) {
 		w.Header().Set("X-Robots-Tag", "noindex")
 		render(w, p, "admin_home.html", struct {
 			page
-			Email                 string
-			Undelivered, Unpaid   []deskRow
-			Lookup, Reset, Notice string
-		}{p, email, presentQueue(p, undelivered, now), presentQueue(p, unpaid, now), r.URL.Query().Get("id"), r.URL.Query().Get("code"), r.URL.Query().Get("notice")})
+			Email               string
+			Undelivered, Unpaid []deskRow
+			Lookup              string
+		}{p, email, presentQueue(p, undelivered, now), presentQueue(p, unpaid, now), r.URL.Query().Get("id")})
 	})
 
 	mux.HandleFunc("GET /admin/orders/{id}", func(w http.ResponseWriter, r *http.Request) {
@@ -117,6 +117,18 @@ func registerAdmin(mux *http.ServeMux, config Options) {
 		http.Redirect(w, r, p.Href("/admin/orders/"+url.PathEscape(id)), http.StatusSeeOther)
 	})
 
+	registerAdminOrders(mux, config)
+	mux.HandleFunc("GET /admin/activations", func(w http.ResponseWriter, r *http.Request) {
+		p, _, ok := requireAdmin(w, r, config)
+		if !ok {
+			return
+		}
+		render(w, p, "admin_activations.html", struct {
+			page
+			Reset, Notice string
+		}{p, r.URL.Query().Get("code"), r.URL.Query().Get("notice")})
+	})
+
 	mux.HandleFunc("POST /admin/activations/reset", func(w http.ResponseWriter, r *http.Request) {
 		p, _, ok := requireAdmin(w, r, config)
 		if !ok {
@@ -141,7 +153,7 @@ func registerAdmin(mux *http.ServeMux, config Options) {
 		if p.chosen {
 			q.Set("lang", p.Lang)
 		}
-		http.Redirect(w, r, "/admin?"+q.Encode(), http.StatusSeeOther)
+		http.Redirect(w, r, "/admin/activations?"+q.Encode(), http.StatusSeeOther)
 	})
 }
 
@@ -152,6 +164,8 @@ func requireAdmin(w http.ResponseWriter, r *http.Request, config Options) (page,
 		http.Redirect(w, r, p.Href("/admin/login"), http.StatusSeeOther)
 		return p, "", false
 	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Robots-Tag", "noindex")
 	return p, email, true
 }
 

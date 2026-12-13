@@ -1169,3 +1169,12 @@ body.desk footer {
     justify-content: space-between;
   }
 }
+
+.desk-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .75rem 1.25rem;
+  padding-block: .75rem;
+  border-bottom: 1px dashed currentColor;
+  margin-bottom: 1rem;
+}
